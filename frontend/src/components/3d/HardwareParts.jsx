@@ -1,12 +1,13 @@
 // frontend/src/components/3d/HardwareParts.jsx
-import React, { useRef, useState, useMemo } from 'react';
+import React, { useRef, useMemo, useEffect, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Text, Float, Billboard } from '@react-three/drei';
+import { Text } from '@react-three/drei';
 import * as THREE from 'three';
 import { useAssemblyStore } from '../../store/useAssemblyStore';
 
 /**
- * Componente envoltorio que implementa Drag-and-Drop 3D magnético con Snap-to-Socket
+ * Componente envoltorio que implementa Drag-and-Drop 3D magnético
+ * con actualización directa en tiempo real y captura de puntero (sin lag de estado React).
  */
 function DraggablePart({
   code,
@@ -14,146 +15,149 @@ function DraggablePart({
   trayPosition,
   installedPosition,
   targetSocketPosition,
-  snapDistance = 0.14,
+  snapDistance = 0.16,
   onSnap,
   children
 }) {
-  const { activeStepIndex, steps, setIsDragging } = useAssemblyStore();
+  const groupRef = useRef();
+  const activeStepIndex = useAssemblyStore((s) => s.activeStepIndex);
+  const steps = useAssemblyStore((s) => s.steps);
+  const setIsDragging = useAssemblyStore((s) => s.setIsDragging);
+
   const currentStep = steps[activeStepIndex];
   const isCurrentStep = currentStep?.code === code;
 
-  const [pos, setPos] = useState(trayPosition);
-  const [isHeld, setIsHeld] = useState(false);
+  const isHeldRef = useRef(false);
+  const dragStartCoords = useRef({ x: 0, y: 0 });
   const [inSnapRange, setInSnapRange] = useState(false);
 
-  // Plano horizontal de arrastre a altura de trabajo
-  const dragPlane = useMemo(() => new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.06), []);
+  // Plano horizontal de cálculo en altura de trabajo
+  const dragPlane = useMemo(() => new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.065), []);
+
+  // Sincronizar posición de forma imperativa (instalado vs bandeja)
+  useEffect(() => {
+    if (groupRef.current && !isHeldRef.current) {
+      const p = isInstalled ? installedPosition : trayPosition;
+      groupRef.current.position.set(p[0], p[1], p[2]);
+    }
+  }, [isInstalled, trayPosition, installedPosition]);
 
   const handlePointerDown = (e) => {
     if (isInstalled) return;
     e.stopPropagation();
-    setIsHeld(true);
+
+    isHeldRef.current = true;
+    dragStartCoords.current = { x: e.clientX, y: e.clientY };
+
+    // Capturar el puntero: impide que el arrastre se desconecte si el cursor se mueve rápido
+    if (e.target && e.target.setPointerCapture) {
+      try {
+        e.target.setPointerCapture(e.pointerId);
+      } catch (err) {}
+    }
+
     setIsDragging(true, code);
     document.body.style.cursor = 'grabbing';
   };
 
   const handlePointerMove = (e) => {
-    if (!isHeld) return;
+    if (!isHeldRef.current || !groupRef.current) return;
     e.stopPropagation();
 
-    const intersection = new THREE.Vector3();
-    e.ray.intersectPlane(dragPlane, intersection);
+    const intersect = new THREE.Vector3();
+    if (e.ray && e.ray.intersectPlane(dragPlane, intersect)) {
+      // Límites dentro de la mesa
+      const cx = Math.max(-0.9, Math.min(0.9, intersect.x));
+      const cz = Math.max(-0.65, Math.min(0.65, intersect.z));
 
-    if (intersection) {
-      // Limitar el arrastre al área de la mesa de trabajo
-      const clampedX = Math.max(-0.9, Math.min(0.9, intersection.x));
-      const clampedZ = Math.max(-0.6, Math.min(0.6, intersection.z));
+      // Actualización directa en 3D (60 FPS sin lag de re-renderizado)
+      groupRef.current.position.set(cx, 0.075, cz);
 
-      setPos([clampedX, 0.065, clampedZ]);
-
-      // Distancia euclidiana 2D en plano horizontal X-Z hacia el socket objetivo
-      const dist = Math.hypot(
-        clampedX - targetSocketPosition[0],
-        clampedZ - targetSocketPosition[2]
-      );
-
+      // Distancia hacia el socket
+      const dist = Math.hypot(cx - targetSocketPosition[0], cz - targetSocketPosition[2]);
       setInSnapRange(dist < snapDistance);
     }
   };
 
   const handlePointerUp = (e) => {
-    if (!isHeld) return;
+    if (!isHeldRef.current || !groupRef.current) return;
     e.stopPropagation();
 
-    setIsHeld(false);
+    isHeldRef.current = false;
     setIsDragging(false, null);
     document.body.style.cursor = 'auto';
 
-    const dist = Math.hypot(
-      pos[0] - targetSocketPosition[0],
-      pos[2] - targetSocketPosition[2]
+    if (e.target && e.target.releasePointerCapture) {
+      try {
+        e.target.releasePointerCapture(e.pointerId);
+      } catch (err) {}
+    }
+
+    const curX = groupRef.current.position.x;
+    const curZ = groupRef.current.position.z;
+    const dist = Math.hypot(curX - targetSocketPosition[0], curZ - targetSocketPosition[2]);
+
+    // Distancia recorrida por el cursor
+    const moveDist = Math.hypot(
+      e.clientX - dragStartCoords.current.x,
+      e.clientY - dragStartCoords.current.y
     );
 
-    if (dist < snapDistance && isCurrentStep) {
-      // Snap magnético exitoso
+    // Si fue solo un clic leve (< 6px de movimiento), actúa como clic
+    if (moveDist < 6) {
       onSnap();
-      setPos(trayPosition);
+      if (!isInstalled) {
+        groupRef.current.position.set(trayPosition[0], trayPosition[1], trayPosition[2]);
+      }
+      setInSnapRange(false);
+      return;
+    }
+
+    // Si fue un arrastre con intención:
+    if (dist < snapDistance && isCurrentStep) {
+      onSnap();
       setInSnapRange(false);
     } else {
-      // Si se suelta cerca pero fuera de secuencia o sin abrir la palanca, invoca para dar feedback pedagógico
       if (dist < snapDistance) {
-        onSnap();
+        onSnap(); // Emite mensaje pedagógico (ej. palanca cerrada)
       }
-      // Retorno elástico suave a la bandeja
-      setPos(trayPosition);
+      // Retorno elástico a la bandeja
+      groupRef.current.position.set(trayPosition[0], trayPosition[1], trayPosition[2]);
       setInSnapRange(false);
     }
   };
 
-  const currentCoords = isInstalled ? installedPosition : isHeld ? pos : trayPosition;
+  const initialPos = isInstalled ? installedPosition : trayPosition;
 
   return (
     <>
       <group
-        position={currentCoords}
+        ref={groupRef}
+        position={initialPos}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
-        onClick={(e) => {
-          // Soporta también 1-clic directo como método alternativo
-          if (!isInstalled && !isHeld) {
-            e.stopPropagation();
-            onSnap();
-          }
-        }}
         onPointerOver={() => {
-          if (!isInstalled) document.body.style.cursor = isHeld ? 'grabbing' : 'grab';
+          if (!isInstalled) document.body.style.cursor = isHeldRef.current ? 'grabbing' : 'grab';
         }}
         onPointerOut={() => {
-          if (!isHeld) document.body.style.cursor = 'auto';
+          if (!isHeldRef.current) document.body.style.cursor = 'auto';
         }}
       >
         {children}
-
-        {/* Indicador 3D mientras se arrastra */}
-        {isHeld && (
-          <Billboard position={[0, 0.08, 0]}>
-            <mesh>
-              <planeGeometry args={[0.24, 0.038]} />
-              <meshBasicMaterial color={inSnapRange ? '#10b981' : '#0284c7'} transparent opacity={0.9} />
-            </mesh>
-            <Text fontSize={0.012} color="#ffffff" fontWeight="bold" anchorX="center" anchorY="middle">
-              {inSnapRange ? '🎯 ¡SOLTAR PARA ENCAJAR!' : '✋ Arrastrando pieza...'}
-            </Text>
-          </Billboard>
-        )}
       </group>
 
-      {/* Diana / Halo de Encaje Magnético (Snap Target Halo) en el zócalo de la placa base */}
+      {/* Halo sutil en el suelo del zócalo solo mientras esta pieza es la activa */}
       {isCurrentStep && !isInstalled && (
         <group position={[targetSocketPosition[0], 0.015, targetSocketPosition[2]]}>
-          {/* Anillo de advertencia o confirmación de proximidad */}
           <mesh rotation={[-Math.PI / 2, 0, 0]}>
-            <ringGeometry args={[0.045, 0.055, 32]} />
+            <ringGeometry args={[0.045, 0.058, 32]} />
             <meshBasicMaterial
-              color={inSnapRange ? '#10b981' : '#38bdf8'}
+              color={inSnapRange ? '#10b981' : '#0284c7'}
               transparent
-              opacity={inSnapRange ? 0.95 : 0.6}
+              opacity={inSnapRange ? 0.9 : 0.4}
             />
           </mesh>
-
-          {/* Cartel flotante sobre el zócalo objetivo */}
-          <Billboard position={[0, 0.06, 0]}>
-            <Float speed={3} rotationIntensity={0} floatIntensity={0.6}>
-              <mesh>
-                <planeGeometry args={[0.26, 0.038]} />
-                <meshBasicMaterial color={inSnapRange ? '#10b981' : '#0284c7'} transparent opacity={0.9} />
-              </mesh>
-              <Text fontSize={0.011} color="#ffffff" fontWeight="bold" anchorX="center" anchorY="middle">
-                {inSnapRange ? '🎯 ¡RANGO SNAP ALCANZADO!' : '📍 ARRASTRA LA PIEZA AQUÍ'}
-              </Text>
-            </Float>
-          </Billboard>
         </group>
       )}
     </>
@@ -186,7 +190,7 @@ export function HardwareParts() {
   return (
     <group>
       {/* ============================================================== */}
-      {/* 1. CPU AMD RYZEN x64 (Arrastrable con Pin 1 y Difusor Metálico) */}
+      {/* 1. CPU AMD RYZEN x64 (Arrastrable con Pin 1)                    */}
       {/* ============================================================== */}
       <DraggablePart
         code="CPU_AM4"
@@ -204,7 +208,6 @@ export function HardwareParts() {
           <boxGeometry args={[0.065, 0.004, 0.065]} />
           <meshStandardMaterial color="#cbd5e1" metalness={0.9} roughness={0.15} />
         </mesh>
-        {/* Marcador de Pin 1 (Triángulo dorado) */}
         <mesh position={[-0.03, 0.0055, 0.03]} rotation={[-Math.PI / 2, 0, 0]}>
           <circleGeometry args={[0.0055, 3]} />
           <meshStandardMaterial color="#f59e0b" emissive="#d97706" emissiveIntensity={0.8} />
@@ -247,9 +250,6 @@ export function HardwareParts() {
             <cylinderGeometry args={[0.0015, 0.0015, 0.02, 8]} />
             <meshStandardMaterial color="#64748b" metalness={0.8} />
           </mesh>
-          <Text position={[0, 0.02, 0.03]} rotation={[-Math.PI / 2, 0, 0]} fontSize={0.01} color="#38bdf8">
-            Pasta Térmica
-          </Text>
         </group>
       </DraggablePart>
 
@@ -306,9 +306,6 @@ export function HardwareParts() {
           <boxGeometry args={[0.004, 0.005, 0.20]} />
           <meshStandardMaterial color="#f59e0b" metalness={0.9} roughness={0.1} />
         </mesh>
-        <Text position={[0.005, 0.008, 0]} rotation={[0, Math.PI / 2, 0]} fontSize={0.008} color="#ffffff">
-          DDR4 3200MHz 16GB
-        </Text>
       </DraggablePart>
 
       {/* RAM DDR4 #2 en Slot B2 */}
@@ -328,9 +325,6 @@ export function HardwareParts() {
           <boxGeometry args={[0.004, 0.005, 0.20]} />
           <meshStandardMaterial color="#f59e0b" metalness={0.9} roughness={0.1} />
         </mesh>
-        <Text position={[0.005, 0.008, 0]} rotation={[0, Math.PI / 2, 0]} fontSize={0.008} color="#ffffff">
-          DDR4 3200MHz 16GB
-        </Text>
       </DraggablePart>
 
       {/* ============================================================== */}
@@ -356,9 +350,6 @@ export function HardwareParts() {
           <boxGeometry args={[0.035, 0.002, 0.016]} />
           <meshStandardMaterial color="#1e293b" />
         </mesh>
-        <Text position={[0, 0.005, 0]} rotation={[-Math.PI / 2, 0, 0]} fontSize={0.006} color="#38bdf8">
-          NVMe M.2 1TB
-        </Text>
       </DraggablePart>
 
       {/* ============================================================== */}
@@ -388,9 +379,6 @@ export function HardwareParts() {
           <cylinderGeometry args={[0.025, 0.025, 0.004, 16]} rotation={[Math.PI / 2, 0, 0]} />
           <meshStandardMaterial color="#334155" />
         </mesh>
-        <Text position={[0, 0.025, 0.02]} fontSize={0.01} color="#38bdf8">
-          RADEON RX 64-BIT
-        </Text>
       </DraggablePart>
 
       {/* ============================================================== */}

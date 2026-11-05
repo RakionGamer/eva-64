@@ -30,91 +30,91 @@ let localMemoryState = {
       id: 1,
       modulo_id: 1,
       orden_secuencia: 1,
-      codigo_componente: 'PLACE_MOTHERBOARD',
-      nombre: 'Posicionamiento de la Placa Base en la Manta ESD',
-      instruccion: 'Tome la placa base de la bandeja de desempaque y colóquela centrada sobre la alfombrilla antiestática (ESD Mat) para iniciar el montaje con riesgo cero de descargas.',
-      pistas_pedagogicas: ['Haga clic sobre la placa base situada a la derecha para posicionarla en el área de trabajo.', 'La alfombrilla azul disipa la electricidad estática antes de manipular microcomponentes sensibles.']
-    },
-    {
-      id: 2,
-      modulo_id: 1,
-      orden_secuencia: 2,
       codigo_componente: 'CPU_SOCKET_OPEN',
       nombre: 'Apertura de Palanca del Socket ZIF',
       instruccion: 'Levante la palanca metálica de retención del Socket AM4 a 90° para habilitar el mecanismo de inserción sin fuerza.',
       pistas_pedagogicas: ['La palanca lateral desbloquea la placa móvil del socket.', 'No intente forzar la CPU con la palanca abajo; dañaría los pines.']
     },
     {
-      id: 3,
+      id: 2,
       modulo_id: 1,
-      orden_secuencia: 3,
+      orden_secuencia: 2,
       codigo_componente: 'CPU_AM4',
       nombre: 'Instalación de CPU AMD Ryzen AM4',
       instruccion: 'Alinee el triángulo dorado (Pin 1) de la CPU con la esquina marcada del zócalo AM4 y déjelo asentar suavemente.',
       pistas_pedagogicas: ['Busque el pequeño triángulo dorado en una de las esquinas.', 'Bajo el principio ZIF, la gravedad basta para colocarlo en su posición.']
     },
     {
-      id: 4,
+      id: 3,
       modulo_id: 1,
-      orden_secuencia: 4,
+      orden_secuencia: 3,
       codigo_componente: 'CPU_SOCKET_LOCK',
       nombre: 'Fijación de la Palanca del Socket',
       instruccion: 'Baje la palanca de retención y trabe la cabeza bajo la pestaña plástica para asegurar el contacto eléctrico.',
       pistas_pedagogicas: ['Empuje suavemente hasta oír o sentir el bloqueo mecánico.']
     },
     {
-      id: 5,
+      id: 4,
       modulo_id: 1,
-      orden_secuencia: 5,
+      orden_secuencia: 4,
       codigo_componente: 'THERMAL_PASTE',
       nombre: 'Aplicación de Compuesto Térmico',
       instruccion: 'Dispense una gota moderada de pasta térmica en el centro del difusor metálico (IHS) del procesador.',
       pistas_pedagogicas: ['Una cantidad del tamaño de un guisante es suficiente.', 'Evita bolsas de aire microscópicas entre el metal y el disipador.']
     },
     {
-      id: 6,
+      id: 5,
       modulo_id: 1,
-      orden_secuencia: 6,
+      orden_secuencia: 5,
       codigo_componente: 'CPU_COOLER',
       nombre: 'Montaje del Disipador y Conexión CPU_FAN',
       instruccion: 'Fije el disipador térmico sobre la CPU y conecte el cable PWM de 4 pines al cabezal CPU_FAN.',
       pistas_pedagogicas: ['Ajuste los tornillos en forma de X.', 'Sin la conexión eléctrica del ventilador ocurrirá sobrecalentamiento instantáneo.']
     },
     {
-      id: 7,
+      id: 6,
       modulo_id: 1,
-      orden_secuencia: 7,
+      orden_secuencia: 6,
       codigo_componente: 'RAM_DDR4_SLOT_A2',
       nombre: 'Instalación de RAM DDR4 (Canal A2)',
       instruccion: 'Abra los seguros del slot A2, alinee la muesca asimétrica e inserte el módulo hasta que traben los pestillos.',
       pistas_pedagogicas: ['La muesca está desplazada del centro para impedir inserción invertida.']
     },
     {
-      id: 8,
+      id: 7,
       modulo_id: 1,
-      orden_secuencia: 8,
+      orden_secuencia: 7,
       codigo_componente: 'RAM_DDR4_SLOT_B2',
       nombre: 'Segundo Módulo RAM (Dual Channel B2)',
       instruccion: 'Monte el segundo módulo en la ranura B2 para habilitar el bus de 128 bits en modo Dual Channel.',
       pistas_pedagogicas: ['El uso de ranuras alternadas (A2 y B2) activa el bus de doble canal.']
     },
     {
-      id: 9,
+      id: 8,
       modulo_id: 1,
-      orden_secuencia: 9,
+      orden_secuencia: 8,
       codigo_componente: 'SSD_M2_NVME',
       nombre: 'Unidad de Estado Sólido M.2 NVMe',
       instruccion: 'Inserte el SSD M.2 a 30° en la ranura M2_1 y atornille el extremo en el poste separador.',
       pistas_pedagogicas: ['Comunica directamente mediante líneas PCIe x4 con la CPU.']
     },
     {
-      id: 10,
+      id: 9,
       modulo_id: 1,
-      orden_secuencia: 10,
+      orden_secuencia: 9,
       codigo_componente: 'GPU_PCIE_X16',
       nombre: 'Tarjeta Gráfica Dedicada PCIe x16',
       instruccion: 'Inserte la GPU en la primera ranura PCIe x16 hasta que el clip de sujeción se cierre.',
       pistas_pedagogicas: ['La primera ranura tiene acceso a las 16 líneas PCIe directas del microprocesador.']
+    },
+    {
+      id: 10,
+      modulo_id: 1,
+      orden_secuencia: 10,
+      codigo_componente: 'MOUNT_PSU',
+      nombre: 'Montaje de Fuente de Poder ATX (650W 80+ Gold)',
+      instruccion: 'Coloque la fuente de poder ATX en la bahía de montaje del chasis para energizar los subsistemas del ordenador.',
+      pistas_pedagogicas: ['La fuente debe asegurarse en su bahía antes de conectar los mazos de alimentación.', 'Suministra los rieles de +12V, +5V y +3.3V.']
     },
     {
       id: 11,

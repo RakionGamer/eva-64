@@ -176,25 +176,23 @@ export function Motherboard() {
     // LA PLACA BASE ESTÁ CENTRADA JUSTO EN MEDIO DE LA MESA DE TRABAJO
     <group position={[0, 0, 0]}>
       {/* ============================================================== */}
-      {/* 1. PCB MULTICAPA REALISTA CON CLEARCOAT, PLANO DE COBRE Y ATX  */}
+      {/* 1. PCB MULTICAPA REALISTA CON PLANO DE COBRE Y SERIGRAFÍA      */}
       {/* ============================================================== */}
       <group position={[0, 0.008, 0]}>
-        {/* Sustrato principal FR-4 con máscara antisoldante satinada */}
+        {/* Sustrato principal FR-4 */}
         <mesh receiveShadow castShadow>
           <boxGeometry args={[0.58, 0.008, 0.68]} />
-          <meshStandardMaterial attach="material-0" color="#070b14" roughness={0.35} metalness={0.25} />
-          <meshStandardMaterial attach="material-1" color="#070b14" roughness={0.35} metalness={0.25} />
-          <meshPhysicalMaterial
-            attach="material-2"
+          <meshStandardMaterial color="#070b14" roughness={0.4} metalness={0.2} />
+        </mesh>
+
+        {/* Superficie superior con texturizado directo 1:1 de serigrafía, buses y circuitos */}
+        <mesh position={[0, 0.0041, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+          <planeGeometry args={[0.58, 0.68]} />
+          <meshStandardMaterial
             map={pcbTexture}
-            roughness={0.28}
-            metalness={0.18}
-            clearcoat={0.65}
-            clearcoatRoughness={0.22}
+            roughness={0.32}
+            metalness={0.22}
           />
-          <meshStandardMaterial attach="material-3" color="#050811" roughness={0.4} metalness={0.2} />
-          <meshStandardMaterial attach="material-4" color="#070b14" roughness={0.35} metalness={0.25} />
-          <meshStandardMaterial attach="material-5" color="#070b14" roughness={0.35} metalness={0.25} />
         </mesh>
 
         {/* Lámina interna de cobre laminado visible en el canto perimetral del PCB */}
@@ -259,37 +257,16 @@ export function Motherboard() {
         <group ref={socketTopPlateRef} position={[0, 0.0012, 0]}>
           <mesh receiveShadow castShadow>
             <boxGeometry args={[0.114, 0.0055, 0.114]} />
-            <meshStandardMaterial attach="material-0" color="#cbd5e1" roughness={0.32} />
-            <meshStandardMaterial attach="material-1" color="#cbd5e1" roughness={0.32} />
+            <meshStandardMaterial color="#f1f5f9" roughness={0.35} metalness={0.1} />
+          </mesh>
+
+          {/* Superficie texturizada directa con la matriz PGA 1331, Pin 1 y Foxconn */}
+          <mesh position={[0, 0.0029, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+            <planeGeometry args={[0.113, 0.113]} />
             <meshStandardMaterial
-              attach="material-2"
               map={socketTexture}
-              roughness={0.35}
-              metalness={0.12}
-            />
-            <meshStandardMaterial attach="material-3" color="#cbd5e1" roughness={0.32} />
-            <meshStandardMaterial attach="material-4" color="#cbd5e1" roughness={0.32} />
-            <meshStandardMaterial attach="material-5" color="#cbd5e1" roughness={0.32} />
-          </mesh>
-
-          {/* Cabezal elevado del zócalo donde dice "SOCKET AM4" */}
-          <mesh position={[0, 0.0032, -0.051]} castShadow>
-            <boxGeometry args={[0.114, 0.0022, 0.012]} />
-            <meshStandardMaterial color="#e2e8f0" roughness={0.28} />
-          </mesh>
-
-          {/* Triángulo dorado grabado de alineación Pin 1 (Esquina inferior-izquierda) */}
-          <mesh
-            position={[-0.049, 0.003, 0.049]}
-            rotation={[-Math.PI / 2, 0, Math.PI / 4]}
-          >
-            <coneGeometry args={[0.0045, 0.001, 3]} />
-            <meshStandardMaterial
-              color="#f59e0b"
-              emissive="#f59e0b"
-              emissiveIntensity={0.35}
-              metalness={0.85}
-              roughness={0.2}
+              roughness={0.32}
+              metalness={0.15}
             />
           </mesh>
         </group>

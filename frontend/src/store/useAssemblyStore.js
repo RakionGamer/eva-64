@@ -120,34 +120,47 @@ export const ASSEMBLY_STEPS = [
     requiresPrecondition: null,
     targetSocket: 'SLOT_PCIE_X16',
     hints: [
-      'Haga clic en la tarjeta de video Radeon para insertarla en la ranura superior blindada.',
+      'Haga clic o arrastre la tarjeta de video en la ranura superior blindada.',
       'Tiene acceso prioritario a las 16 líneas directas del bus del microprocesador.'
     ]
   },
   {
     id: 10,
-    code: 'PSU_ATX_24PIN',
-    title: 'Paso 10: Conexión Cable Principal ATX 24 Pines',
-    componentName: 'Mazo de Alimentación ATX 24-Pin',
-    instruction: 'Conecte el mazo principal ATX de 24 pines en el lateral derecho de la placa base, verificando la traba plástica.',
+    code: 'MOUNT_PSU',
+    title: 'Paso 10: Instalar la Fuente de Poder ATX (650W)',
+    componentName: 'Fuente de Poder ATX 650W 80+ Gold',
+    instruction: 'Tome la fuente de poder ATX de 650W de la bandeja y colóquela en la bahía de montaje del chasis para energizar el sistema.',
     requiresPrecondition: null,
-    targetSocket: 'HEADER_ATX_24P',
+    targetSocket: 'BAY_PSU_CHASSIS',
     hints: [
-      'Este cable suministra las tensiones primarias (+12V, +5V, +3.3V y señal PWR_OK).',
-      'Haga clic en el conector azul de 24 pines en la mesa.'
+      'Arrastre o haga clic sobre la fuente de poder negra de 650W con certificación 80+ Gold.',
+      'La fuente de poder debe fijarse en su bahía antes de enrutar los mazos de cables.'
     ]
   },
   {
     id: 11,
+    code: 'PSU_ATX_24PIN',
+    title: 'Paso 11: Conexión Cable Principal ATX 24 Pines',
+    componentName: 'Mazo de Alimentación ATX 24-Pin',
+    instruction: 'Conecte el mazo principal ATX de 24 pines en el lateral derecho de la placa base, verificando la traba plástica.',
+    requiresPrecondition: 'PSU_MOUNTED',
+    targetSocket: 'HEADER_ATX_24P',
+    hints: [
+      'Debe tener la fuente de poder montada antes de enrutar el cable.',
+      'Este cable suministra las tensiones primarias (+12V, +5V, +3.3V y señal PWR_OK).'
+    ]
+  },
+  {
+    id: 12,
     code: 'PSU_EPS_8PIN',
-    title: 'Paso 11: Conexión Auxiliar EPS 12V CPU (8 Pines)',
+    title: 'Paso 12: Conexión Auxiliar EPS 12V CPU (8 Pines)',
     componentName: 'Cable de Alimentación EPS 12V (8-Pin)',
     instruction: 'Conecte el cable de 8 pines (4+4) en la cabecera superior cercana a los módulos reguladores de voltaje (VRM).',
-    requiresPrecondition: null,
+    requiresPrecondition: 'PSU_MOUNTED',
     targetSocket: 'HEADER_EPS_8P',
     hints: [
-      'Alimenta directamente los convertidores de fase que regulan la energía de la CPU.',
-      'Haga clic en el cable de 8 pines en la parte superior.'
+      'Alimenta directamente las fases de poder del procesador de 64 bits.',
+      'Conecte el cable de 8 pines en la parte superior izquierda.'
     ]
   }
 ];
@@ -169,6 +182,7 @@ export const useAssemblyStore = create((set, get) => ({
   ramB2Installed: false,
   ssdInstalled: false,
   gpuInstalled: false,
+  psuMounted: false,
   atx24Connected: false,
   eps8Connected: false,
 
@@ -313,6 +327,16 @@ export const useAssemblyStore = create((set, get) => ({
       return;
     }
 
+    if ((componentCode === 'PSU_ATX_24PIN' || componentCode === 'PSU_EPS_8PIN') && !get().psuMounted) {
+      soundEffects.playErrorSound();
+      set((s) => ({
+        failedAttempts: s.failedAttempts + 1,
+        alertMessage: '¡Atención! Debe instalar la Fuente de Poder (PSU) en el chasis antes de enrutar los cables.',
+        alertType: 'warning'
+      }));
+      return;
+    }
+
     // Éxito de ensamble
     soundEffects.playSnapClick();
 
@@ -322,6 +346,7 @@ export const useAssemblyStore = create((set, get) => ({
     if (componentCode === 'RAM_DDR4_SLOT_B2') set({ ramB2Installed: true, ramB2LatchOpen: false });
     if (componentCode === 'SSD_M2_NVME') set({ ssdInstalled: true });
     if (componentCode === 'GPU_PCIE_X16') set({ gpuInstalled: true });
+    if (componentCode === 'MOUNT_PSU') set({ psuMounted: true });
     if (componentCode === 'PSU_ATX_24PIN') set({ atx24Connected: true });
     if (componentCode === 'PSU_EPS_8PIN') set({ eps8Connected: true });
 
@@ -428,6 +453,7 @@ export const useAssemblyStore = create((set, get) => ({
       ramB2Installed: false,
       ssdInstalled: false,
       gpuInstalled: false,
+      psuMounted: false,
       atx24Connected: false,
       eps8Connected: false,
       timerSeconds: 0,

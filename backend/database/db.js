@@ -4,6 +4,7 @@
 
 import sqlite3 from 'sqlite3';
 import path from 'path';
+import fs from 'fs';
 import { fileURLToPath } from 'url';
 import {
   SQLITE_SCHEMA,
@@ -19,7 +20,23 @@ import {
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const DB_PATH = process.env.DB_FILE || path.join(__dirname, 'eva64.sqlite');
+function getDbPath() {
+  if (process.env.DB_FILE) return process.env.DB_FILE;
+  if (process.env.VERCEL) {
+    const tmpPath = path.join('/tmp', 'eva64.sqlite');
+    const sourcePath = path.join(__dirname, 'eva64.sqlite');
+    if (!fs.existsSync(tmpPath) && fs.existsSync(sourcePath)) {
+      try {
+        fs.copyFileSync(sourcePath, tmpPath);
+        console.log('[EVA64 SQLite] Base de datos clonada exitosamente a /tmp para entorno Serverless.');
+      } catch (err) {
+        console.warn('[EVA64 SQLite] No se pudo clonar a /tmp:', err);
+      }
+    }
+    return fs.existsSync(tmpPath) ? tmpPath : sourcePath;
+  }
+  return path.join(__dirname, 'eva64.sqlite');
+}
 
 let sqliteDb = null;
 
@@ -64,8 +81,10 @@ function queryExec(sql) {
 export async function initDatabase() {
   if (sqliteDb) return;
 
+  const activeDbPath = getDbPath();
+
   return new Promise((resolve, reject) => {
-    sqliteDb = new sqlite3.Database(DB_PATH, async (err) => {
+    sqliteDb = new sqlite3.Database(activeDbPath, async (err) => {
       if (err) {
         console.error('[EVA64 SQLite Error] No se pudo abrir la base de datos:', err);
         return reject(err);
@@ -87,7 +106,7 @@ export async function initDatabase() {
           console.log('[EVA64 SQLite] Datos semilla cargados con éxito.');
         }
 
-        console.log(`[EVA64 SQLite] Base de datos conectada exitosamente: ${DB_PATH}`);
+        console.log(`[EVA64 SQLite] Base de datos conectada exitosamente: ${activeDbPath}`);
         resolve();
       } catch (setupError) {
         console.error('[EVA64 SQLite] Error durante la inicialización del esquema:', setupError);

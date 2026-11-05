@@ -71,7 +71,7 @@ export function Motherboard() {
         {/* ============================================================== */}
         <group
           position={[0.062, 0.004, 0.048]} // Bisagra en la esquina inferior-derecha
-          rotation={[socketLeverOpen ? -Math.PI / 2 : 0, 0, 0]} // Se levanta a 90°
+          rotation={[socketLeverOpen ? Math.PI / 2 : 0, 0, socketLeverOpen ? 0.08 : 0]} // Se levanta a 90° hacia ARRIBA (+Y)
           onClick={(e) => {
             e.stopPropagation();
             toggleSocketLever();
@@ -86,33 +86,48 @@ export function Motherboard() {
         >
           {/* Eje pasante de la bisagra */}
           <mesh position={[-0.006, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
-            <cylinderGeometry args={[0.002, 0.002, 0.018, 12]} />
-            <meshStandardMaterial color="#f8fafc" metalness={0.95} roughness={0.1} />
+            <cylinderGeometry args={[0.0028, 0.0028, 0.02, 16]} />
+            <meshStandardMaterial color="#ffffff" metalness={0.98} roughness={0.1} />
           </mesh>
 
-          {/* Brazo metálico de la palanca corriendo por el borde derecho */}
-          <mesh position={[0, 0.001, -0.048]} rotation={[Math.PI / 2, 0, 0]} castShadow>
-            <cylinderGeometry args={[0.0022, 0.0022, 0.10, 12]} />
-            <meshStandardMaterial color="#f8fafc" metalness={0.95} roughness={0.1} />
+          {/* Brazo metálico cilíndrico de acero inoxidable cromado */}
+          <mesh position={[0, 0.002, -0.052]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+            <cylinderGeometry args={[0.003, 0.003, 0.108, 16]} />
+            <meshStandardMaterial color="#ffffff" metalness={0.99} roughness={0.05} />
           </mesh>
 
-          {/* Pestaña ergonómica doblada en el extremo */}
-          <mesh position={[0.005, 0.001, -0.10]} rotation={[0, 0.6, 0]}>
-            <cylinderGeometry args={[0.0022, 0.0022, 0.018, 12]} />
-            <meshStandardMaterial color="#f8fafc" metalness={0.95} roughness={0.1} />
+          {/* Curvatura / Asa ergonómica en el extremo */}
+          <mesh position={[0.007, 0.002, -0.108]} rotation={[0, 0.6, 0]}>
+            <cylinderGeometry args={[0.003, 0.003, 0.022, 16]} />
+            <meshStandardMaterial color="#ffffff" metalness={0.99} roughness={0.05} />
           </mesh>
 
           {/* Pomo esférico cromado de accionamiento */}
-          <mesh position={[0.011, 0.001, -0.108]}>
-            <sphereGeometry args={[0.005, 16, 16]} />
-            <meshStandardMaterial color="#cbd5e1" metalness={0.98} roughness={0.05} />
+          <mesh position={[0.016, 0.002, -0.118]}>
+            <sphereGeometry args={[0.007, 20, 20]} />
+            <meshStandardMaterial color="#cbd5e1" metalness={0.99} roughness={0.02} />
           </mesh>
 
           {/* Hitbox amplia para clic fácil */}
           <mesh position={[0.005, 0.01, -0.05]} visible={false}>
-            <boxGeometry args={[0.05, 0.05, 0.14]} />
+            <boxGeometry args={[0.06, 0.06, 0.16]} />
           </mesh>
         </group>
+
+        {/* Etiqueta 3D cuando la palanca está levantada a 90 grados */}
+        {socketLeverOpen && (
+          <Billboard position={[0.075, 0.14, 0.048]}>
+            <group>
+              <mesh>
+                <planeGeometry args={[0.26, 0.042]} />
+                <meshBasicMaterial color="#10b981" transparent opacity={0.92} />
+              </mesh>
+              <Text fontSize={0.014} color="#ffffff" fontWeight="bold" anchorX="center" anchorY="middle">
+                ✓ PALANCA ZIF A 90° (ABIERTA)
+              </Text>
+            </group>
+          </Billboard>
+        )}
 
         {/* ============================================================== */}
         {/* LLAMADO DE ATENCIÓN VISUAL GIGANTE E INTUITIVO (3D BILLBOARD) */}

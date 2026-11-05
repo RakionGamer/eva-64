@@ -1,42 +1,133 @@
 // frontend/src/components/3d/InteractiveScene.jsx
-import React, { Suspense } from 'react';
+import React, { Suspense, useRef } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { OrbitControls, ContactShadows, Float } from '@react-three/drei';
+import { OrbitControls, ContactShadows } from '@react-three/drei';
 import { Workbench } from './Workbench';
 import { Motherboard } from './Motherboard';
 import { HardwareParts } from './HardwareParts';
+import { Eye, Focus, Compass } from 'lucide-react';
 
 export function InteractiveScene() {
+  const controlsRef = useRef();
+
+  const resetCamera = (type) => {
+    if (!controlsRef.current) return;
+    if (type === 'top') {
+      controlsRef.current.object.position.set(0, 1.2, 0.01);
+      controlsRef.current.target.set(0, 0.02, 0);
+    } else if (type === 'socket') {
+      controlsRef.current.object.position.set(-0.08, 0.35, 0.25);
+      controlsRef.current.target.set(-0.08, 0.02, -0.06);
+    } else {
+      // General view
+      controlsRef.current.object.position.set(0, 0.75, 0.85);
+      controlsRef.current.target.set(0, 0.02, 0);
+    }
+    controlsRef.current.update();
+  };
+
   return (
     <div style={{ width: '100%', height: '100%', position: 'relative' }}>
+      {/* Botones flotantes para alternar cámaras de forma intuitiva */}
+      <div
+        style={{
+          position: 'absolute',
+          bottom: '1.25rem',
+          left: '1.25rem',
+          zIndex: 30,
+          display: 'flex',
+          gap: '0.5rem',
+          background: 'rgba(15, 23, 42, 0.85)',
+          padding: '0.45rem 0.65rem',
+          borderRadius: '10px',
+          border: '1px solid #334155',
+          backdropFilter: 'blur(8px)'
+        }}
+      >
+        <button
+          className="btn-camera"
+          onClick={() => resetCamera('general')}
+          title="Vista General de la Mesa"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.35rem',
+            background: 'rgba(255, 255, 255, 0.06)',
+            color: '#f8fafc',
+            border: '1px solid #475569',
+            padding: '0.35rem 0.65rem',
+            borderRadius: '6px',
+            fontSize: '0.75rem',
+            fontWeight: 600,
+            cursor: 'pointer'
+          }}
+        >
+          <Compass size={14} className="text-cyan-400" />
+          <span>Vista General</span>
+        </button>
+
+        <button
+          className="btn-camera"
+          onClick={() => resetCamera('socket')}
+          title="Enfocar Socket AM4 y CPU"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.35rem',
+            background: 'rgba(255, 255, 255, 0.06)',
+            color: '#f8fafc',
+            border: '1px solid #475569',
+            padding: '0.35rem 0.65rem',
+            borderRadius: '6px',
+            fontSize: '0.75rem',
+            fontWeight: 600,
+            cursor: 'pointer'
+          }}
+        >
+          <Focus size={14} className="text-amber-400" />
+          <span>Enfocar Socket AM4</span>
+        </button>
+
+        <button
+          className="btn-camera"
+          onClick={() => resetCamera('top')}
+          title="Vista Cenital / Superior"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.35rem',
+            background: 'rgba(255, 255, 255, 0.06)',
+            color: '#f8fafc',
+            border: '1px solid #475569',
+            padding: '0.35rem 0.65rem',
+            borderRadius: '6px',
+            fontSize: '0.75rem',
+            fontWeight: 600,
+            cursor: 'pointer'
+          }}
+        >
+          <Eye size={14} className="text-emerald-400" />
+          <span>Vista Superior (Cenital)</span>
+        </button>
+      </div>
+
       <Canvas
         shadows
-        camera={{ position: [0, 0.65, 0.75], fov: 42 }}
+        camera={{ position: [0, 0.75, 0.85], fov: 46 }}
         style={{ width: '100%', height: '100%', background: '#090d16' }}
       >
-        {/* Iluminación de Estudio de Precisión para Hardware Metálico */}
-        <ambientLight intensity={0.7} />
+        <ambientLight intensity={0.75} />
         
-        {/* Luz Clave Principal con Sombra Proyectada */}
         <directionalLight
           position={[1.5, 3.0, 1.5]}
           intensity={1.8}
           castShadow
           shadow-mapSize-width={2048}
           shadow-mapSize-height={2048}
-          shadow-camera-near={0.5}
-          shadow-camera-far={10}
-          shadow-camera-left={-1.5}
-          shadow-camera-right={1.5}
-          shadow-camera-top={1.5}
-          shadow-camera-bottom={-1.5}
           shadow-bias={-0.0001}
         />
 
-        {/* Luz de Relleno Suave */}
         <directionalLight position={[-2.0, 2.0, -1.0]} intensity={0.8} color="#93c5fd" />
-        
-        {/* Luz Cenital Fría */}
         <pointLight position={[0, 1.8, 0]} intensity={0.9} color="#e0f2fe" />
 
         <Suspense fallback={null}>
@@ -46,25 +137,28 @@ export function InteractiveScene() {
             <HardwareParts />
           </group>
 
-          {/* Sombra de contacto suave sobre la mesa */}
           <ContactShadows
             position={[0, -0.015, 0]}
             opacity={0.65}
-            scale={2.0}
+            scale={2.2}
             blur={1.5}
             far={0.8}
           />
         </Suspense>
 
-        {/* Controles Orbitales de Cámara 360° */}
+        {/* CONTROLES ORBITALES LIBRES: Paneo habilitado con clic derecho y giro 360° */}
         <OrbitControls
+          ref={controlsRef}
           makeDefault
           enableDamping
           dampingFactor={0.06}
-          minDistance={0.25}
-          maxDistance={1.8}
-          maxPolarAngle={Math.PI / 2.05} // Impide atravesar la mesa por debajo
-          target={[0, 0.05, 0]}
+          enablePan={true}
+          screenSpacePanning={true}
+          panSpeed={1.5}
+          minDistance={0.15}
+          maxDistance={3.0}
+          maxPolarAngle={Math.PI / 2.05}
+          target={[0, 0.02, 0]}
         />
       </Canvas>
     </div>

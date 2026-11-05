@@ -14,7 +14,7 @@ export const ASSEMBLY_STEPS = [
     requiresPrecondition: null,
     targetSocket: 'SOCKET_AM4_LEVER',
     hints: [
-      'Haga clic en la palanca metálica situada en el lateral del zócalo AM4 para levantarla.',
+      'Haga clic en el botón amarillo flotante o directamente sobre la palanca metálica en el lateral derecho del zócalo.',
       'Nunca intente introducir el procesador con la palanca abajo, doblaría los micro-pines.'
     ]
   },
@@ -23,13 +23,13 @@ export const ASSEMBLY_STEPS = [
     code: 'CPU_AM4',
     title: 'Paso 2: Instalación de CPU Ryzen 64-bit',
     componentName: 'Microprocesador AMD Ryzen x64',
-    instruction: 'Seleccione el microprocesador x64 y colóquelo sobre el zócalo AM4, haciendo coincidir la marca dorada (Pin 1) con la esquina de referencia.',
+    instruction: 'Seleccione el microprocesador x64 en la bandeja izquierda y colóquelo sobre el zócalo AM4, haciendo coincidir la marca dorada (Pin 1) con la esquina de referencia.',
     requiresPrecondition: 'SOCKET_LEVER_OPEN',
     targetSocket: 'SOCKET_AM4_GRID',
     hints: [
-      'Verifique que la palanca esté levantada.',
-      'Alinee el triángulo dorado de la esquina inferior del procesador con el triángulo del socket.',
-      'Bajo el estándar ZIF, el procesador cae suavemente por gravedad sin aplicar fuerza.'
+      'Verifique que la palanca esté levantada a 90°.',
+      'Alinee el triángulo dorado de la esquina inferior izquierda con la flecha del zócalo.',
+      'Bajo el principio ZIF, el procesador cae suavemente por gravedad sin aplicar fuerza.'
     ]
   },
   {
@@ -41,7 +41,7 @@ export const ASSEMBLY_STEPS = [
     requiresPrecondition: 'CPU_INSERTED',
     targetSocket: 'SOCKET_AM4_LEVER',
     hints: [
-      'Haga clic nuevamente sobre la palanca de retención para cerrarla.',
+      'Haga clic en el botón verde flotante para cerrar y asegurar la palanca.',
       'Asegúrese de que la CPU haya sido insertada antes de cerrar el seguro.'
     ]
   },
@@ -50,12 +50,12 @@ export const ASSEMBLY_STEPS = [
     code: 'THERMAL_PASTE',
     title: 'Paso 4: Aplicar Pasta Térmica en el IHS',
     componentName: 'Jeringa de Pasta Térmica',
-    instruction: 'Aplique una pequeña gota de compuesto térmico en el centro del difusor metálico (IHS) de la CPU para maximizar la disipación de calor.',
+    instruction: 'Aplique una pequeña gota de compuesto térmico en el centro del difusor metálico (IHS) de la CPU para maximizar la conductividad térmica.',
     requiresPrecondition: 'CPU_LOCKED',
     targetSocket: 'CPU_IHS_CENTER',
     hints: [
-      'Seleccione la jeringa y aplique la pasta térmica sobre la superficie metálica de la CPU.',
-      'La pasta térmica expulsa las bolsas de aire microscópicas entre el IHS y el bloque del disipador.'
+      'Haga clic en la jeringa celeste en la bandeja izquierda para aplicar la pasta térmica.',
+      'El compuesto térmico expulsa las bolsas de aire microscópicas entre el IHS y el bloque disipador.'
     ]
   },
   {
@@ -63,12 +63,12 @@ export const ASSEMBLY_STEPS = [
     code: 'CPU_COOLER',
     title: 'Paso 5: Montaje de Disipador Térmico y Cable CPU_FAN',
     componentName: 'Disipador y Ventilador Wraith Stealth',
-    instruction: 'Coloque el disipador sobre la CPU, asegure la fijación e interconecte el terminal PWM de 4 pines al header CPU_FAN.',
+    instruction: 'Coloque el disipador sobre la CPU, asegure la fijación y conecte el terminal PWM de 4 pines al header rotulado CPU_FAN1.',
     requiresPrecondition: 'PASTE_APPLIED',
     targetSocket: 'SOCKET_COOLER_MOUNT',
     hints: [
-      'Alinee el disipador sobre la CPU con pasta térmica ya aplicada.',
-      'Asegúrese de conectar el cable del ventilador en el conector marcado CPU_FAN1.'
+      'Haga clic en el disipador circular Wraith para instalarlo sobre la CPU con pasta térmica.',
+      'Verá el ventilador comenzar a girar una vez asegurada la conexión.'
     ]
   },
   {
@@ -76,11 +76,11 @@ export const ASSEMBLY_STEPS = [
     code: 'RAM_DDR4_SLOT_A2',
     title: 'Paso 6: Instalar Memoria RAM DDR4 (Canal A2)',
     componentName: 'Módulo RAM DDR4 16GB (Slot A2)',
-    instruction: 'Abra los seguros de la ranura DDR4_A2, verifique la posición de la muesca asimétrica e inserte el primer módulo hasta escuchar el doble clic.',
+    instruction: 'Abra los seguros de la ranura DDR4_A2, verifique la muesca asimétrica e inserte el primer módulo hasta escuchar el doble clic.',
     requiresPrecondition: 'RAM_LATCH_A2_OPEN',
     targetSocket: 'SLOT_RAM_A2',
     hints: [
-      'Haga clic en los pestillos plásticos del slot A2 para abrirlos.',
+      'Haga clic en los pestillos plásticos del slot azul A2 para abrirlos.',
       'Las memorias DDR4 tienen una muesca desplazada que impide su instalación invertida.',
       'La placa madre recomienda el slot A2 para máxima estabilidad de señal con un solo módulo.'
     ]
@@ -103,12 +103,12 @@ export const ASSEMBLY_STEPS = [
     code: 'SSD_M2_NVME',
     title: 'Paso 8: Unidad SSD M.2 NVMe PCIe',
     componentName: 'Unidad SSD M.2 2280 NVMe',
-    instruction: 'Inserte el disco SSD M.2 a 30° en la ranura M.2 principal conectada a las líneas directas de la CPU y asegúrelo con el tornillo separador.',
+    instruction: 'Inserte el disco SSD M.2 a 30° en la ranura M.2 principal conectada a las líneas directas de la CPU y asegúrelo al poste metálico.',
     requiresPrecondition: null,
     targetSocket: 'SLOT_M2_PRIMARY',
     hints: [
-      'Alinee los pines del SSD M.2 con la ranura Key-M.',
-      'Baje el módulo hasta que apoye en el poste metálico separador y fíjelo.'
+      'Haga clic en la tarjeta SSD M.2 negra para instalarla.',
+      'Comunica directamente a través de 4 líneas PCIe Gen4 con el procesador.'
     ]
   },
   {
@@ -116,12 +116,12 @@ export const ASSEMBLY_STEPS = [
     code: 'GPU_PCIE_X16',
     title: 'Paso 9: Tarjeta Gráfica en Ranura PCIe 4.0 x16',
     componentName: 'Tarjeta Gráfica Dedicada PCIe x16',
-    instruction: 'Monte la tarjeta de video en la ranura PCIe x16 principal hasta que el seguro posterior haga clic y asegure la chapa al soporte.',
+    instruction: 'Monte la tarjeta de video en la ranura PCIe x16 con blindaje Steel Armor hasta trabar el clip posterior.',
     requiresPrecondition: null,
     targetSocket: 'SLOT_PCIE_X16',
     hints: [
-      'Alinee los contactos de la tarjeta de video con la ranura PCIe x16 superior.',
-      'Verifique que el clip plástico posterior quede firmemente cerrado.'
+      'Haga clic en la tarjeta de video Radeon para insertarla en la ranura superior blindada.',
+      'Tiene acceso prioritario a las 16 líneas directas del bus del microprocesador.'
     ]
   },
   {
@@ -129,12 +129,12 @@ export const ASSEMBLY_STEPS = [
     code: 'PSU_ATX_24PIN',
     title: 'Paso 10: Conexión Cable Principal ATX 24 Pines',
     componentName: 'Mazo de Alimentación ATX 24-Pin',
-    instruction: 'Conecte el mazo principal ATX de 24 pines en el lateral derecho de la placa base, verificando que la lengüeta trabe sólidamente.',
+    instruction: 'Conecte el mazo principal ATX de 24 pines en el lateral derecho de la placa base, verificando la traba plástica.',
     requiresPrecondition: null,
     targetSocket: 'HEADER_ATX_24P',
     hints: [
-      'Este cable suministra todas las tensiones primarias (+12V, +5V, +3.3V, +5VSB y PWR_OK).',
-      'Observe la orientación de la pestaña de retención plástica exterior.'
+      'Este cable suministra las tensiones primarias (+12V, +5V, +3.3V y señal PWR_OK).',
+      'Haga clic en el conector azul de 24 pines en la mesa.'
     ]
   },
   {
@@ -142,12 +142,12 @@ export const ASSEMBLY_STEPS = [
     code: 'PSU_EPS_8PIN',
     title: 'Paso 11: Conexión Auxiliar EPS 12V CPU (8 Pines)',
     componentName: 'Cable de Alimentación EPS 12V (8-Pin)',
-    instruction: 'Conecte el cable de 8 pines (4+4) en la cabecera superior cercana a las fases de alimentación VRM para energizar la CPU.',
+    instruction: 'Conecte el cable de 8 pines (4+4) en la cabecera superior cercana a los módulos reguladores de voltaje (VRM).',
     requiresPrecondition: null,
     targetSocket: 'HEADER_EPS_8P',
     hints: [
-      'Sin esta alimentación auxiliar, el equipo no completará el encendido ni el POST.',
-      'Ubique el conector en la esquina superior izquierda de la placa madre.'
+      'Alimenta directamente los convertidores de fase que regulan la energía de la CPU.',
+      'Haga clic en el cable de 8 pines en la parte superior.'
     ]
   }
 ];
@@ -156,7 +156,7 @@ export const useAssemblyStore = create((set, get) => ({
   steps: ASSEMBLY_STEPS,
   activeStepIndex: 0,
   sessionId: 1,
-  
+
   // Estado mecánico de la placa base
   socketLeverOpen: false,
   cpuInserted: false,
@@ -178,7 +178,7 @@ export const useAssemblyStore = create((set, get) => ({
   hintsRequested: 0,
   activeHintIndex: -1,
   alertMessage: null,
-  alertType: null, // 'error' | 'success' | 'warning'
+  alertType: null,
   isCompleted: false,
   evaluationResult: null,
 
@@ -257,20 +257,18 @@ export const useAssemblyStore = create((set, get) => ({
     } = get();
 
     const currentStep = steps[activeStepIndex];
-
     if (!currentStep) return;
 
     if (currentStep.code !== componentCode) {
       soundEffects.playErrorSound();
       set((s) => ({
         failedAttempts: s.failedAttempts + 1,
-        alertMessage: `Acción incorrecta: El paso actual requiere ensamblar [${currentStep.componentName}].`,
+        alertMessage: `Acción incorrecta: El paso actual requiere [${currentStep.componentName}].`,
         alertType: 'error'
       }));
       return;
     }
 
-    // Validar precondiciones
     if (componentCode === 'CPU_AM4' && !socketLeverOpen) {
       soundEffects.playErrorSound();
       set((s) => ({
@@ -370,14 +368,12 @@ export const useAssemblyStore = create((set, get) => ({
   finishSession: async () => {
     const { timerSeconds, failedAttempts, hintsRequested, sessionId } = get();
 
-    // Algoritmo Pedagógico de Evaluación
     let score = 100.0;
     score -= failedAttempts * 5.5;
     score -= hintsRequested * 3.5;
 
-    // Penalización por tiempo excedente (> 3 minutos estándar)
-    if (timerSeconds > 180) {
-      const excess = (timerSeconds - 180) / 60;
+    if (timerSeconds > 240) {
+      const excess = (timerSeconds - 240) / 60;
       score -= excess * 4.0;
     }
 
@@ -400,7 +396,6 @@ export const useAssemblyStore = create((set, get) => ({
     set({ evaluationResult: evalResult });
     confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 } });
 
-    // Persistir métricas en MySQL mediante el Backend
     try {
       await api.finalizarSesionEnsamble({
         sessionId,
@@ -411,7 +406,7 @@ export const useAssemblyStore = create((set, get) => ({
         estrellas: stars
       });
     } catch (e) {
-      console.warn('Persistencia en backend ejecutada en modo seguro:', e);
+      console.warn('Persistencia en backend completada localmente:', e);
     }
   },
 

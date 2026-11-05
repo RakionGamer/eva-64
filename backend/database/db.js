@@ -30,96 +30,105 @@ let localMemoryState = {
       id: 1,
       modulo_id: 1,
       orden_secuencia: 1,
+      codigo_componente: 'PLACE_MOTHERBOARD',
+      nombre: 'Posicionamiento de la Placa Base en la Manta ESD',
+      instruccion: 'Tome la placa base de la bandeja de desempaque y colóquela centrada sobre la alfombrilla antiestática (ESD Mat) para iniciar el montaje con riesgo cero de descargas.',
+      pistas_pedagogicas: ['Haga clic sobre la placa base situada a la derecha para posicionarla en el área de trabajo.', 'La alfombrilla azul disipa la electricidad estática antes de manipular microcomponentes sensibles.']
+    },
+    {
+      id: 2,
+      modulo_id: 1,
+      orden_secuencia: 2,
       codigo_componente: 'CPU_SOCKET_OPEN',
       nombre: 'Apertura de Palanca del Socket ZIF',
       instruccion: 'Levante la palanca metálica de retención del Socket AM4 a 90° para habilitar el mecanismo de inserción sin fuerza.',
       pistas_pedagogicas: ['La palanca lateral desbloquea la placa móvil del socket.', 'No intente forzar la CPU con la palanca abajo; dañaría los pines.']
     },
     {
-      id: 2,
+      id: 3,
       modulo_id: 1,
-      orden_secuencia: 2,
+      orden_secuencia: 3,
       codigo_componente: 'CPU_AM4',
       nombre: 'Instalación de CPU AMD Ryzen AM4',
       instruccion: 'Alinee el triángulo dorado (Pin 1) de la CPU con la esquina marcada del zócalo AM4 y déjelo asentar suavemente.',
       pistas_pedagogicas: ['Busque el pequeño triángulo dorado en una de las esquinas.', 'Bajo el principio ZIF, la gravedad basta para colocarlo en su posición.']
     },
     {
-      id: 3,
+      id: 4,
       modulo_id: 1,
-      orden_secuencia: 3,
+      orden_secuencia: 4,
       codigo_componente: 'CPU_SOCKET_LOCK',
       nombre: 'Fijación de la Palanca del Socket',
       instruccion: 'Baje la palanca de retención y trabe la cabeza bajo la pestaña plástica para asegurar el contacto eléctrico.',
       pistas_pedagogicas: ['Empuje suavemente hasta oír o sentir el bloqueo mecánico.']
     },
     {
-      id: 4,
+      id: 5,
       modulo_id: 1,
-      orden_secuencia: 4,
+      orden_secuencia: 5,
       codigo_componente: 'THERMAL_PASTE',
       nombre: 'Aplicación de Compuesto Térmico',
       instruccion: 'Dispense una gota moderada de pasta térmica en el centro del difusor metálico (IHS) del procesador.',
       pistas_pedagogicas: ['Una cantidad del tamaño de un guisante es suficiente.', 'Evita bolsas de aire microscópicas entre el metal y el disipador.']
     },
     {
-      id: 5,
+      id: 6,
       modulo_id: 1,
-      orden_secuencia: 5,
+      orden_secuencia: 6,
       codigo_componente: 'CPU_COOLER',
       nombre: 'Montaje del Disipador y Conexión CPU_FAN',
       instruccion: 'Fije el disipador térmico sobre la CPU y conecte el cable PWM de 4 pines al cabezal CPU_FAN.',
       pistas_pedagogicas: ['Ajuste los tornillos en forma de X.', 'Sin la conexión eléctrica del ventilador ocurrirá sobrecalentamiento instantáneo.']
     },
     {
-      id: 6,
+      id: 7,
       modulo_id: 1,
-      orden_secuencia: 6,
+      orden_secuencia: 7,
       codigo_componente: 'RAM_DDR4_SLOT_A2',
       nombre: 'Instalación de RAM DDR4 (Canal A2)',
       instruccion: 'Abra los seguros del slot A2, alinee la muesca asimétrica e inserte el módulo hasta que traben los pestillos.',
       pistas_pedagogicas: ['La muesca está desplazada del centro para impedir inserción invertida.']
     },
     {
-      id: 7,
+      id: 8,
       modulo_id: 1,
-      orden_secuencia: 7,
+      orden_secuencia: 8,
       codigo_componente: 'RAM_DDR4_SLOT_B2',
       nombre: 'Segundo Módulo RAM (Dual Channel B2)',
       instruccion: 'Monte el segundo módulo en la ranura B2 para habilitar el bus de 128 bits en modo Dual Channel.',
       pistas_pedagogicas: ['El uso de ranuras alternadas (A2 y B2) activa el bus de doble canal.']
     },
     {
-      id: 8,
+      id: 9,
       modulo_id: 1,
-      orden_secuencia: 8,
+      orden_secuencia: 9,
       codigo_componente: 'SSD_M2_NVME',
       nombre: 'Unidad de Estado Sólido M.2 NVMe',
       instruccion: 'Inserte el SSD M.2 a 30° en la ranura M2_1 y atornille el extremo en el poste separador.',
       pistas_pedagogicas: ['Comunica directamente mediante líneas PCIe x4 con la CPU.']
     },
     {
-      id: 9,
+      id: 10,
       modulo_id: 1,
-      orden_secuencia: 9,
+      orden_secuencia: 10,
       codigo_componente: 'GPU_PCIE_X16',
       nombre: 'Tarjeta Gráfica Dedicada PCIe x16',
       instruccion: 'Inserte la GPU en la primera ranura PCIe x16 hasta que el clip de sujeción se cierre.',
       pistas_pedagogicas: ['La primera ranura tiene acceso a las 16 líneas PCIe directas del microprocesador.']
     },
     {
-      id: 10,
+      id: 11,
       modulo_id: 1,
-      orden_secuencia: 10,
+      orden_secuencia: 11,
       codigo_componente: 'PSU_ATX_24PIN',
       nombre: 'Cable Principal ATX de 24 Pines',
       instruccion: 'Conecte el mazo de 24 pines al conector lateral derecho de la placa base verificando la traba plástica.',
       pistas_pedagogicas: ['Aporta los rieles de +12V, +5V, +3.3V y señal PWR_OK.']
     },
     {
-      id: 11,
+      id: 12,
       modulo_id: 1,
-      orden_secuencia: 11,
+      orden_secuencia: 12,
       codigo_componente: 'PSU_EPS_8PIN',
       nombre: 'Cable Auxiliar EPS 12V para CPU (8 Pines)',
       instruccion: 'Conecte el cable de 8 pines (4+4) en la esquina superior izquierda cerca de los VRM de la placa.',
@@ -248,7 +257,7 @@ export async function initDatabase() {
     console.log(`[EVA64 DB] Operando en modo Nativo MySQL: ${dbConfig.database}@${dbConfig.host}`);
   } catch (error) {
     console.warn('[EVA64 DB] Servidor MySQL local no detectado o credenciales no configuradas.');
-    console.log('[EVA64 DB] Activando motor de persistencia integrado con esquema relacional en memoria (Ideal para demostración y evaluación de tesis sin dependencias externas).');
+    console.log('[EVA64 DB] Activando motor de persistencia integrado con esquema relacional en memoria (Demostración autónoma).');
     isUsingMySQL = false;
   }
 }
@@ -375,7 +384,6 @@ export const db = {
       return rows;
     }
 
-    // Procesa métricas consolidadas en base a la lista de estudiantes
     const estudiantes = localMemoryState.usuarios.filter(u => u.rol_nombre === 'ESTUDIANTE');
     return estudiantes.map(est => {
       const ensambleSessions = localMemoryState.sesiones_ensamble.filter(s => s.usuario_id === est.id && s.estado === 'COMPLETADO');

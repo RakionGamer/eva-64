@@ -24,7 +24,7 @@ Sistema interactivo web 3D desarrollado como requerimiento de titulación para l
                         [ API RESTful (Express.js) ]
                                       │
                                       ▼
-                      [ Base de Datos MySQL 8.0 / InnoDB ]
+                      [ Base de Datos Relacional SQLite 3 (WAL) ]
                      - Roles, Usuarios, Pasos, Escenarios
                      - Sesiones de Ensamble y Diagnóstico
                      - Vistas Analíticas para el Panel Docente
@@ -72,7 +72,7 @@ Sistema interactivo web 3D desarrollado como requerimiento de titulación para l
     - **2 Estrellas:** $50 - 64$ puntos (Dificultades en secuencias mecánicas).
     - **1 Estrella:** $< 50$ puntos (Refuerzo conceptual necesario).
 - **Panel Docente en Tiempo Real:**
-  - Conexión directa a MySQL (`vista_monitoreo_docente`).
+  - Conexión directa a SQLite 3 (`vista_monitoreo_docente`).
   - Matriz de estudiantes: nombre, matrícula, sesiones de ensamble completadas, promedio de calificación, estrellas promedio, fallos en snap y diagnósticos superados.
   - Filtro interactivo de búsqueda de alumnos.
 
@@ -84,9 +84,9 @@ Sistema interactivo web 3D desarrollado como requerimiento de titulación para l
 blender/
 ├── backend/
 │   ├── database/
-│   │   ├── db.js             # Conector MySQL con fallback autónomo en memoria
+│   │   ├── db.js             # Capa relacional SQLite 3 con autoinicialización
 │   │   ├── migrate.js        # Script de migración automática
-│   │   ├── schema.sql        # DDL completo MySQL 8.0 (Tablas, Índices y Vistas)
+│   │   ├── sqliteSchema.js   # Esquema DDL SQLite 3 y semillas (Tablas, Índices y Vistas)
 │   │   └── seed.sql          # Datos iniciales de prueba (Alumnos, Docente, Pasos, Averías)
 │   ├── routes/
 │   │   ├── assembly.js       # Endpoints /api/ensamble
@@ -133,21 +133,20 @@ blender/
 
 ### Requisitos Previos
 - **Node.js:** v18.0 o superior (verificado con v24.14).
-- **MySQL Server:** v8.0 o superior (ejecutándose en `localhost:3306`). *Nota: Si no se detecta MySQL, el backend inicia automáticamente en modo de simulación en memoria sin detener la ejecución*.
+- **Base de Datos:** SQLite 3 integrado (cero dependencias externas, autoinicialización autónoma).
 
-### Paso 1: Migrar la Base de Datos MySQL
-Ejecute la creación del esquema y datos iniciales:
+### Paso 1: Verificación de SQLite 3 (Opcional)
+La base de datos relacional se autoinicializa al arrancar. Para verificar o regenerar el archivo:
 ```bash
 npm run migrate
 ```
 *Salida esperada:*
 ```text
-[MIGRATION] Ejecutando migración de esquema y datos semilla en MySQL...
-[MIGRATION] Creando base de datos y tablas...
-[MIGRATION] Tablas creadas con éxito.
-[MIGRATION] Insertando datos semilla...
-[MIGRATION] Datos semilla insertados con éxito.
-[MIGRATION] Migración completada exitosamente.
+✔ Usuarios registrados: 4
+✔ Pasos de ensamble 3D: 12
+✔ Escenarios de diagnóstico: 4
+✔ Registros analíticos docente: 3
+[MIGRATION] Base de datos SQLite 3 lista para operación en producción.
 ```
 
 ### Paso 2: Iniciar el Sistema Completo
@@ -156,7 +155,14 @@ Para arrancar el backend y el frontend simultáneamente:
 npm start
 ```
 O de manera individual en terminales separadas:
-- **Terminal 1 (Backend Express):** `npm run backend` (http://localhost:4000)
-- **Terminal 2 (Frontend Vite):** `npm run frontend` (http://localhost:5173)
+- **Modo Servidor Unificado (Frontend + Backend + SQLite en 1 solo puerto):**
+```bash
+npm start
+```
+Abra su navegador en **http://localhost:4000** (sirve la UI 3D, la API y la BD SQLite simultáneamente).
 
-Abra su navegador en **`http://localhost:5173`** para interactuar con la plataforma.
+- **Modo Desarrollo (Hot Reload concurrente):**
+```bash
+npm run dev
+```
+Frontend en **http://localhost:5173** (con proxy automático hacia el backend en el puerto 4000).

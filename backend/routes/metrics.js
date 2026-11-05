@@ -12,7 +12,7 @@ router.get('/docente', async (req, res) => {
       success: true,
       data: metricas,
       totalAlumnosMonitoreados: metricas.length,
-      motorBD: db.isUsingMySQL() ? 'MySQL 8.0 Relational Engine' : 'Motor Relacional Integrado'
+      motorBD: 'SQLite 3 Relational Engine'
     });
   } catch (error) {
     res.status(500).json({ error: error.message });

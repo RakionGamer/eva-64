@@ -1,15 +1,19 @@
 // frontend/src/App.jsx
 import React, { useState, useRef } from 'react';
+import { useAuthStore } from './store/useAuthStore';
+import { LoginView } from './components/ui/LoginView';
 import { AppHeader } from './components/ui/AppHeader';
 import { SidebarDrawer } from './components/ui/SidebarDrawer';
 import { HomeView } from './components/ui/HomeView';
-import { ModulesView } from './components/ui/ModulesView';
 import { InteractiveScene } from './components/3d/InteractiveScene';
 import { AssemblyHUD } from './components/ui/AssemblyHUD';
 
 export function App() {
-  const [activeTab, setActiveTab] = useState('simulator'); // 'simulator' por defecto | 'home' | 'modules'
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const { isAuthenticated } = useAuthStore();
+
+  // El inicio por defecto es 'home' con el sidebar desplegado
+  const [activeTab, setActiveTab] = useState('home'); // 'home' | 'simulator'
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [uiVisible, setUiVisible] = useState(true);
 
   const sceneRef = useRef();
@@ -26,42 +30,59 @@ export function App() {
     if (sceneRef.current) sceneRef.current.zoomOut();
   };
 
+  // Si no ha iniciado sesión, mostrar la pantalla de Login con datos reales
+  if (!isAuthenticated) {
+    return <LoginView />;
+  }
+
   return (
     <div className="eva-app-shell">
-      {/* 1. Cabecera Superior Oficial */}
-      <AppHeader
-        activeTab={activeTab}
-        onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)}
-        uiVisible={uiVisible}
-        onToggleUI={() => setUiVisible(!uiVisible)}
-      />
+      {/* 1. MODO INICIO: SIDEBAR DOCKADO PERMANENTEMENTE A LA IZQUIERDA */}
+      {activeTab === 'home' ? (
+        <div className="eva-dashboard-layout">
+          {/* Sidebar fijo en el lateral izquierdo */}
+          <SidebarDrawer
+            isDocked={true}
+            activeTab={activeTab}
+            onSelectTab={(tab) => setActiveTab(tab)}
+          />
 
-      {/* 2. Menú Lateral Desplegable (Sidebar Drawer) */}
-      <SidebarDrawer
-        isOpen={isSidebarOpen}
-        onClose={() => setIsSidebarOpen(false)}
-        activeTab={activeTab}
-        onSelectTab={(tab) => {
-          setActiveTab(tab);
-          setIsSidebarOpen(false);
-        }}
-      />
+          {/* Área principal con cabecera y vista de bienvenida */}
+          <div className="eva-dashboard-main">
+            <AppHeader
+              activeTab={activeTab}
+              onToggleSidebar={() => setIsDrawerOpen(!isDrawerOpen)}
+              uiVisible={uiVisible}
+            />
 
-      {/* 3. Área de Contenido Principal */}
-      <main className="eva-main-content-area">
-        {/* VISTA 1: INICIO (Dashboard de bienvenida y progreso) */}
-        {activeTab === 'home' && (
-          <HomeView onStartModule1={() => setActiveTab('simulator')} />
-        )}
+            <main className="eva-main-content-area">
+              <HomeView onStartModule1={() => setActiveTab('simulator')} />
+            </main>
+          </div>
+        </div>
+      ) : (
+        /* 2. MODO SIMULADOR 3D: PANTALLA COMPLETA INTERACTIVA (MAQUETA 4) */
+        <div className="eva-simulator-layout">
+          <AppHeader
+            activeTab={activeTab}
+            onToggleSidebar={() => setIsDrawerOpen(true)}
+            uiVisible={uiVisible}
+            onToggleUI={() => setUiVisible(!uiVisible)}
+          />
 
-        {/* VISTA 2: MÓDULOS DE APRENDIZAJE */}
-        {activeTab === 'modules' && (
-          <ModulesView onSelectModule1={() => setActiveTab('simulator')} />
-        )}
+          {/* Menú lateral desplegable cuando se está dentro del simulador 3D */}
+          <SidebarDrawer
+            isDocked={false}
+            isOpen={isDrawerOpen}
+            onClose={() => setIsDrawerOpen(false)}
+            activeTab={activeTab}
+            onSelectTab={(tab) => {
+              setActiveTab(tab);
+              setIsDrawerOpen(false);
+            }}
+          />
 
-        {/* VISTA 3: SIMULADOR 3D DE ENSAMBLAJE (UI idéntica a la maqueta de referencia) */}
-        {activeTab === 'simulator' && (
-          <div className="eva-simulator-viewport">
+          <main className="eva-simulator-viewport">
             <InteractiveScene ref={sceneRef} />
             <AssemblyHUD
               isVisible={uiVisible}
@@ -69,9 +90,9 @@ export function App() {
               onZoomIn={handleZoomIn}
               onZoomOut={handleZoomOut}
             />
-          </div>
-        )}
-      </main>
+          </main>
+        </div>
+      )}
     </div>
   );
 }

@@ -275,10 +275,15 @@ export const db = {
 
   async getUsuarioByEmail(email) {
     if (isUsingMySQL) {
-      const [rows] = await mysqlPool.query('SELECT u.*, r.nombre AS rol_nombre FROM usuarios u JOIN roles r ON u.rol_id = r.id WHERE u.email = ?', [email]);
+      const [rows] = await mysqlPool.query(
+        'SELECT u.*, r.nombre AS rol_nombre FROM usuarios u JOIN roles r ON u.rol_id = r.id WHERE u.email = ? OR u.identificador_academico = ?',
+        [email, email]
+      );
       return rows[0] || null;
     }
-    return localMemoryState.usuarios.find(u => u.email.toLowerCase() === email.toLowerCase()) || null;
+    return localMemoryState.usuarios.find(
+      u => u.email.toLowerCase() === email.toLowerCase() || u.identificador_academico.toLowerCase() === email.toLowerCase()
+    ) || null;
   },
 
   async getPasosEnsamble() {

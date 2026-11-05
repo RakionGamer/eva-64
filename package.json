@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "Entorno Virtual de Aprendizaje para la simulación de ensamblaje y diagnóstico de fallas en arquitecturas de 64 bits",
   "scripts": {
+    "build": "npm run build --prefix frontend",
     "migrate": "node backend/database/migrate.js",
     "backend": "node backend/server.js",
     "frontend": "npm run dev --prefix frontend",

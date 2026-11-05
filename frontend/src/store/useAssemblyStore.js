@@ -172,7 +172,11 @@ export const useAssemblyStore = create((set, get) => ({
   atx24Connected: false,
   eps8Connected: false,
 
-  // Telemetría
+  // Telemetría y Control de Arrastre 3D
+  isDragging: false,
+  draggedComponentCode: null,
+  setIsDragging: (isDragging, code = null) => set({ isDragging, draggedComponentCode: isDragging ? code : null }),
+
   timerSeconds: 0,
   failedAttempts: 0,
   hintsRequested: 0,

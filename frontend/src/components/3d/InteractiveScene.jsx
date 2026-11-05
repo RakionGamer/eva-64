@@ -6,9 +6,11 @@ import { Workbench } from './Workbench';
 import { Motherboard } from './Motherboard';
 import { HardwareParts } from './HardwareParts';
 import { Eye, Focus, Compass } from 'lucide-react';
+import { useAssemblyStore } from '../../store/useAssemblyStore';
 
 export function InteractiveScene() {
   const controlsRef = useRef();
+  const isDragging = useAssemblyStore((s) => s.isDragging);
 
   const resetCamera = (type) => {
     if (!controlsRef.current) return;
@@ -149,6 +151,7 @@ export function InteractiveScene() {
         {/* CONTROLES ORBITALES LIBRES: Paneo habilitado con clic derecho y giro 360° */}
         <OrbitControls
           ref={controlsRef}
+          enabled={!isDragging}
           makeDefault
           enableDamping
           dampingFactor={0.06}

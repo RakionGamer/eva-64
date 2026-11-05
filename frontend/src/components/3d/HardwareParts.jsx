@@ -1,13 +1,167 @@
 // frontend/src/components/3d/HardwareParts.jsx
-import React, { useRef } from 'react';
+import React, { useRef, useState, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Text } from '@react-three/drei';
+import { Text, Float, Billboard } from '@react-three/drei';
+import * as THREE from 'three';
 import { useAssemblyStore } from '../../store/useAssemblyStore';
+
+/**
+ * Componente envoltorio que implementa Drag-and-Drop 3D magnético con Snap-to-Socket
+ */
+function DraggablePart({
+  code,
+  isInstalled,
+  trayPosition,
+  installedPosition,
+  targetSocketPosition,
+  snapDistance = 0.14,
+  onSnap,
+  children
+}) {
+  const { activeStepIndex, steps, setIsDragging } = useAssemblyStore();
+  const currentStep = steps[activeStepIndex];
+  const isCurrentStep = currentStep?.code === code;
+
+  const [pos, setPos] = useState(trayPosition);
+  const [isHeld, setIsHeld] = useState(false);
+  const [inSnapRange, setInSnapRange] = useState(false);
+
+  // Plano horizontal de arrastre a altura de trabajo
+  const dragPlane = useMemo(() => new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.06), []);
+
+  const handlePointerDown = (e) => {
+    if (isInstalled) return;
+    e.stopPropagation();
+    setIsHeld(true);
+    setIsDragging(true, code);
+    document.body.style.cursor = 'grabbing';
+  };
+
+  const handlePointerMove = (e) => {
+    if (!isHeld) return;
+    e.stopPropagation();
+
+    const intersection = new THREE.Vector3();
+    e.ray.intersectPlane(dragPlane, intersection);
+
+    if (intersection) {
+      // Limitar el arrastre al área de la mesa de trabajo
+      const clampedX = Math.max(-0.9, Math.min(0.9, intersection.x));
+      const clampedZ = Math.max(-0.6, Math.min(0.6, intersection.z));
+
+      setPos([clampedX, 0.065, clampedZ]);
+
+      // Distancia euclidiana 2D en plano horizontal X-Z hacia el socket objetivo
+      const dist = Math.hypot(
+        clampedX - targetSocketPosition[0],
+        clampedZ - targetSocketPosition[2]
+      );
+
+      setInSnapRange(dist < snapDistance);
+    }
+  };
+
+  const handlePointerUp = (e) => {
+    if (!isHeld) return;
+    e.stopPropagation();
+
+    setIsHeld(false);
+    setIsDragging(false, null);
+    document.body.style.cursor = 'auto';
+
+    const dist = Math.hypot(
+      pos[0] - targetSocketPosition[0],
+      pos[2] - targetSocketPosition[2]
+    );
+
+    if (dist < snapDistance && isCurrentStep) {
+      // Snap magnético exitoso
+      onSnap();
+      setPos(trayPosition);
+      setInSnapRange(false);
+    } else {
+      // Si se suelta cerca pero fuera de secuencia o sin abrir la palanca, invoca para dar feedback pedagógico
+      if (dist < snapDistance) {
+        onSnap();
+      }
+      // Retorno elástico suave a la bandeja
+      setPos(trayPosition);
+      setInSnapRange(false);
+    }
+  };
+
+  const currentCoords = isInstalled ? installedPosition : isHeld ? pos : trayPosition;
+
+  return (
+    <>
+      <group
+        position={currentCoords}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onClick={(e) => {
+          // Soporta también 1-clic directo como método alternativo
+          if (!isInstalled && !isHeld) {
+            e.stopPropagation();
+            onSnap();
+          }
+        }}
+        onPointerOver={() => {
+          if (!isInstalled) document.body.style.cursor = isHeld ? 'grabbing' : 'grab';
+        }}
+        onPointerOut={() => {
+          if (!isHeld) document.body.style.cursor = 'auto';
+        }}
+      >
+        {children}
+
+        {/* Indicador 3D mientras se arrastra */}
+        {isHeld && (
+          <Billboard position={[0, 0.08, 0]}>
+            <mesh>
+              <planeGeometry args={[0.24, 0.038]} />
+              <meshBasicMaterial color={inSnapRange ? '#10b981' : '#0284c7'} transparent opacity={0.9} />
+            </mesh>
+            <Text fontSize={0.012} color="#ffffff" fontWeight="bold" anchorX="center" anchorY="middle">
+              {inSnapRange ? '🎯 ¡SOLTAR PARA ENCAJAR!' : '✋ Arrastrando pieza...'}
+            </Text>
+          </Billboard>
+        )}
+      </group>
+
+      {/* Diana / Halo de Encaje Magnético (Snap Target Halo) en el zócalo de la placa base */}
+      {isCurrentStep && !isInstalled && (
+        <group position={[targetSocketPosition[0], 0.015, targetSocketPosition[2]]}>
+          {/* Anillo de advertencia o confirmación de proximidad */}
+          <mesh rotation={[-Math.PI / 2, 0, 0]}>
+            <ringGeometry args={[0.045, 0.055, 32]} />
+            <meshBasicMaterial
+              color={inSnapRange ? '#10b981' : '#38bdf8'}
+              transparent
+              opacity={inSnapRange ? 0.95 : 0.6}
+            />
+          </mesh>
+
+          {/* Cartel flotante sobre el zócalo objetivo */}
+          <Billboard position={[0, 0.06, 0]}>
+            <Float speed={3} rotationIntensity={0} floatIntensity={0.6}>
+              <mesh>
+                <planeGeometry args={[0.26, 0.038]} />
+                <meshBasicMaterial color={inSnapRange ? '#10b981' : '#0284c7'} transparent opacity={0.9} />
+              </mesh>
+              <Text fontSize={0.011} color="#ffffff" fontWeight="bold" anchorX="center" anchorY="middle">
+                {inSnapRange ? '🎯 ¡RANGO SNAP ALCANZADO!' : '📍 ARRASTRA LA PIEZA AQUÍ'}
+              </Text>
+            </Float>
+          </Billboard>
+        </group>
+      )}
+    </>
+  );
+}
 
 export function HardwareParts() {
   const {
-    activeStepIndex,
-    steps,
     cpuInserted,
     thermalPasteApplied,
     cpuCoolerInstalled,
@@ -21,7 +175,6 @@ export function HardwareParts() {
     applyThermalPaste
   } = useAssemblyStore();
 
-  const currentStep = steps[activeStepIndex];
   const fanRef = useRef();
 
   useFrame((state, delta) => {
@@ -33,16 +186,15 @@ export function HardwareParts() {
   return (
     <group>
       {/* ============================================================== */}
-      {/* 1. CPU AMD RYZEN x64 (Con Pin 1 y Difusor Metálico IHS)         */}
+      {/* 1. CPU AMD RYZEN x64 (Arrastrable con Pin 1 y Difusor Metálico) */}
       {/* ============================================================== */}
-      <group
-        position={cpuInserted ? [-0.08, 0.022, -0.06] : [-0.55, 0.02, -0.25]}
-        onClick={(e) => {
-          e.stopPropagation();
-          if (!cpuInserted) installComponent('CPU_AM4');
-        }}
-        onPointerOver={() => { if (!cpuInserted) document.body.style.cursor = 'pointer'; }}
-        onPointerOut={() => { document.body.style.cursor = 'auto'; }}
+      <DraggablePart
+        code="CPU_AM4"
+        isInstalled={cpuInserted}
+        trayPosition={[-0.55, 0.02, -0.25]}
+        installedPosition={[-0.08, 0.022, -0.06]}
+        targetSocketPosition={[-0.08, 0.022, -0.06]}
+        onSnap={() => installComponent('CPU_AM4')}
       >
         <mesh castShadow receiveShadow>
           <boxGeometry args={[0.075, 0.003, 0.075]} />
@@ -66,18 +218,7 @@ export function HardwareParts() {
         >
           AMD RYZEN 7 • x64
         </Text>
-
-        {!cpuInserted && (
-          <Text
-            position={[0, 0.02, 0.05]}
-            rotation={[-Math.PI / 2, 0, 0]}
-            fontSize={0.012}
-            color={currentStep?.code === 'CPU_AM4' ? '#22c55e' : '#94a3b8'}
-          >
-            CPU Ryzen (Pin 1)
-          </Text>
-        )}
-      </group>
+      </DraggablePart>
 
       {/* ============================================================== */}
       {/* 2. JERINGA DE PASTA TÉRMICA Y GOTA SOBRE EL IHS                */}
@@ -89,45 +230,39 @@ export function HardwareParts() {
         </mesh>
       )}
 
-      <group
-        position={[-0.55, 0.025, -0.12]}
-        rotation={[0, 0, Math.PI / 6]}
-        onClick={(e) => {
-          e.stopPropagation();
-          applyThermalPaste();
-        }}
-        onPointerOver={() => { document.body.style.cursor = 'pointer'; }}
-        onPointerOut={() => { document.body.style.cursor = 'auto'; }}
+      <DraggablePart
+        code="THERMAL_PASTE"
+        isInstalled={thermalPasteApplied}
+        trayPosition={[-0.55, 0.025, -0.12]}
+        installedPosition={[-0.08, 0.027, -0.06]}
+        targetSocketPosition={[-0.08, 0.027, -0.06]}
+        onSnap={applyThermalPaste}
       >
-        <mesh castShadow>
-          <cylinderGeometry args={[0.006, 0.006, 0.09, 12]} />
-          <meshStandardMaterial color="#38bdf8" roughness={0.3} transparent opacity={0.85} />
-        </mesh>
-        <mesh position={[0, -0.05, 0]}>
-          <cylinderGeometry args={[0.0015, 0.0015, 0.02, 8]} />
-          <meshStandardMaterial color="#64748b" metalness={0.8} />
-        </mesh>
-        <Text
-          position={[0, 0.02, 0.03]}
-          rotation={[-Math.PI / 2, 0, 0]}
-          fontSize={0.01}
-          color={currentStep?.code === 'THERMAL_PASTE' ? '#22c55e' : '#94a3b8'}
-        >
-          Pasta Térmica
-        </Text>
-      </group>
+        <group rotation={[0, 0, Math.PI / 6]}>
+          <mesh castShadow>
+            <cylinderGeometry args={[0.006, 0.006, 0.09, 12]} />
+            <meshStandardMaterial color="#38bdf8" roughness={0.3} transparent opacity={0.85} />
+          </mesh>
+          <mesh position={[0, -0.05, 0]}>
+            <cylinderGeometry args={[0.0015, 0.0015, 0.02, 8]} />
+            <meshStandardMaterial color="#64748b" metalness={0.8} />
+          </mesh>
+          <Text position={[0, 0.02, 0.03]} rotation={[-Math.PI / 2, 0, 0]} fontSize={0.01} color="#38bdf8">
+            Pasta Térmica
+          </Text>
+        </group>
+      </DraggablePart>
 
       {/* ============================================================== */}
       {/* 3. DISIPADOR Y VENTILADOR CPU WRAITH                           */}
       {/* ============================================================== */}
-      <group
-        position={cpuCoolerInstalled ? [-0.08, 0.065, -0.06] : [-0.55, 0.05, 0.02]}
-        onClick={(e) => {
-          e.stopPropagation();
-          if (!cpuCoolerInstalled) installComponent('CPU_COOLER');
-        }}
-        onPointerOver={() => { if (!cpuCoolerInstalled) document.body.style.cursor = 'pointer'; }}
-        onPointerOut={() => { document.body.style.cursor = 'auto'; }}
+      <DraggablePart
+        code="CPU_COOLER"
+        isInstalled={cpuCoolerInstalled}
+        trayPosition={[-0.55, 0.05, 0.02]}
+        installedPosition={[-0.08, 0.065, -0.06]}
+        targetSocketPosition={[-0.08, 0.065, -0.06]}
+        onSnap={() => installComponent('CPU_COOLER')}
       >
         <mesh castShadow receiveShadow>
           <cylinderGeometry args={[0.05, 0.045, 0.045, 24]} />
@@ -149,31 +284,19 @@ export function HardwareParts() {
             </mesh>
           ))}
         </group>
-        {!cpuCoolerInstalled && (
-          <Text
-            position={[0, 0.04, 0.06]}
-            rotation={[-Math.PI / 2, 0, 0]}
-            fontSize={0.011}
-            color={currentStep?.code === 'CPU_COOLER' ? '#22c55e' : '#94a3b8'}
-          >
-            Disipador CPU + FAN
-          </Text>
-        )}
-      </group>
+      </DraggablePart>
 
       {/* ============================================================== */}
-      {/* 4. MEMORIAS RAM DDR4 DUAL CHANNEL (Canal A2 y B2)               */}
+      {/* 4. MEMORIAS RAM DDR4 DUAL CHANNEL (A2 y B2)                    */}
       {/* ============================================================== */}
       {/* RAM DDR4 #1 en Slot A2 */}
-      <group
-        position={ramA2Installed ? [0.089, 0.065, -0.06] : [-0.55, 0.04, 0.16]}
-        rotation={[0, 0, ramA2Installed ? 0 : Math.PI / 8]}
-        onClick={(e) => {
-          e.stopPropagation();
-          if (!ramA2Installed) installComponent('RAM_DDR4_SLOT_A2');
-        }}
-        onPointerOver={() => { if (!ramA2Installed) document.body.style.cursor = 'pointer'; }}
-        onPointerOut={() => { document.body.style.cursor = 'auto'; }}
+      <DraggablePart
+        code="RAM_DDR4_SLOT_A2"
+        isInstalled={ramA2Installed}
+        trayPosition={[-0.55, 0.04, 0.16]}
+        installedPosition={[0.089, 0.065, -0.06]}
+        targetSocketPosition={[0.089, 0.065, -0.06]}
+        onSnap={() => installComponent('RAM_DDR4_SLOT_A2')}
       >
         <mesh castShadow receiveShadow>
           <boxGeometry args={[0.006, 0.038, 0.21]} />
@@ -183,37 +306,19 @@ export function HardwareParts() {
           <boxGeometry args={[0.004, 0.005, 0.20]} />
           <meshStandardMaterial color="#f59e0b" metalness={0.9} roughness={0.1} />
         </mesh>
-        <Text
-          position={[0.005, 0.008, 0]}
-          rotation={[0, Math.PI / 2, 0]}
-          fontSize={0.008}
-          color="#ffffff"
-          anchorX="center"
-        >
+        <Text position={[0.005, 0.008, 0]} rotation={[0, Math.PI / 2, 0]} fontSize={0.008} color="#ffffff">
           DDR4 3200MHz 16GB
         </Text>
-        {!ramA2Installed && (
-          <Text
-            position={[0, 0.03, 0.12]}
-            rotation={[-Math.PI / 2, 0, 0]}
-            fontSize={0.011}
-            color={currentStep?.code === 'RAM_DDR4_SLOT_A2' ? '#22c55e' : '#94a3b8'}
-          >
-            RAM DDR4 #1 (Canal A2)
-          </Text>
-        )}
-      </group>
+      </DraggablePart>
 
       {/* RAM DDR4 #2 en Slot B2 */}
-      <group
-        position={ramB2Installed ? [0.133, 0.065, -0.06] : [-0.55, 0.04, 0.28]}
-        rotation={[0, 0, ramB2Installed ? 0 : Math.PI / 8]}
-        onClick={(e) => {
-          e.stopPropagation();
-          if (!ramB2Installed) installComponent('RAM_DDR4_SLOT_B2');
-        }}
-        onPointerOver={() => { if (!ramB2Installed) document.body.style.cursor = 'pointer'; }}
-        onPointerOut={() => { document.body.style.cursor = 'auto'; }}
+      <DraggablePart
+        code="RAM_DDR4_SLOT_B2"
+        isInstalled={ramB2Installed}
+        trayPosition={[-0.55, 0.04, 0.28]}
+        installedPosition={[0.133, 0.065, -0.06]}
+        targetSocketPosition={[0.133, 0.065, -0.06]}
+        onSnap={() => installComponent('RAM_DDR4_SLOT_B2')}
       >
         <mesh castShadow receiveShadow>
           <boxGeometry args={[0.006, 0.038, 0.21]} />
@@ -223,38 +328,21 @@ export function HardwareParts() {
           <boxGeometry args={[0.004, 0.005, 0.20]} />
           <meshStandardMaterial color="#f59e0b" metalness={0.9} roughness={0.1} />
         </mesh>
-        <Text
-          position={[0.005, 0.008, 0]}
-          rotation={[0, Math.PI / 2, 0]}
-          fontSize={0.008}
-          color="#ffffff"
-          anchorX="center"
-        >
+        <Text position={[0.005, 0.008, 0]} rotation={[0, Math.PI / 2, 0]} fontSize={0.008} color="#ffffff">
           DDR4 3200MHz 16GB
         </Text>
-        {!ramB2Installed && (
-          <Text
-            position={[0, 0.03, 0.12]}
-            rotation={[-Math.PI / 2, 0, 0]}
-            fontSize={0.011}
-            color={currentStep?.code === 'RAM_DDR4_SLOT_B2' ? '#22c55e' : '#94a3b8'}
-          >
-            RAM DDR4 #2 (Canal B2)
-          </Text>
-        )}
-      </group>
+      </DraggablePart>
 
       {/* ============================================================== */}
       {/* 5. SSD M.2 NVMe (PCIe Gen4)                                   */}
       {/* ============================================================== */}
-      <group
-        position={ssdInstalled ? [-0.08, 0.02, 0.04] : [-0.55, 0.02, 0.40]}
-        onClick={(e) => {
-          e.stopPropagation();
-          if (!ssdInstalled) installComponent('SSD_M2_NVME');
-        }}
-        onPointerOver={() => { if (!ssdInstalled) document.body.style.cursor = 'pointer'; }}
-        onPointerOut={() => { document.body.style.cursor = 'auto'; }}
+      <DraggablePart
+        code="SSD_M2_NVME"
+        isInstalled={ssdInstalled}
+        trayPosition={[-0.55, 0.02, 0.40]}
+        installedPosition={[-0.08, 0.02, 0.04]}
+        targetSocketPosition={[-0.08, 0.02, 0.04]}
+        onSnap={() => installComponent('SSD_M2_NVME')}
       >
         <mesh castShadow>
           <boxGeometry args={[0.08, 0.003, 0.022]} />
@@ -268,38 +356,21 @@ export function HardwareParts() {
           <boxGeometry args={[0.035, 0.002, 0.016]} />
           <meshStandardMaterial color="#1e293b" />
         </mesh>
-        <Text
-          position={[0, 0.005, 0]}
-          rotation={[-Math.PI / 2, 0, 0]}
-          fontSize={0.006}
-          color="#38bdf8"
-        >
+        <Text position={[0, 0.005, 0]} rotation={[-Math.PI / 2, 0, 0]} fontSize={0.006} color="#38bdf8">
           NVMe M.2 1TB
         </Text>
-        {!ssdInstalled && (
-          <Text
-            position={[0, 0.02, 0.02]}
-            rotation={[-Math.PI / 2, 0, 0]}
-            fontSize={0.011}
-            color={currentStep?.code === 'SSD_M2_NVME' ? '#22c55e' : '#94a3b8'}
-          >
-            SSD M.2 NVMe
-          </Text>
-        )}
-      </group>
+      </DraggablePart>
 
       {/* ============================================================== */}
       {/* 6. TARJETA GRÁFICA DEDICADA PCIe x16 (GPU)                    */}
       {/* ============================================================== */}
-      <group
-        position={gpuInstalled ? [-0.06, 0.065, 0.12] : [0.48, 0.06, 0.18]}
-        rotation={[0, gpuInstalled ? 0 : Math.PI / 4, 0]}
-        onClick={(e) => {
-          e.stopPropagation();
-          if (!gpuInstalled) installComponent('GPU_PCIE_X16');
-        }}
-        onPointerOver={() => { if (!gpuInstalled) document.body.style.cursor = 'pointer'; }}
-        onPointerOut={() => { document.body.style.cursor = 'auto'; }}
+      <DraggablePart
+        code="GPU_PCIE_X16"
+        isInstalled={gpuInstalled}
+        trayPosition={[0.48, 0.06, 0.18]}
+        installedPosition={[-0.06, 0.065, 0.12]}
+        targetSocketPosition={[-0.06, 0.065, 0.12]}
+        onSnap={() => installComponent('GPU_PCIE_X16')}
       >
         <mesh castShadow receiveShadow>
           <boxGeometry args={[0.24, 0.075, 0.035]} />
@@ -317,23 +388,10 @@ export function HardwareParts() {
           <cylinderGeometry args={[0.025, 0.025, 0.004, 16]} rotation={[Math.PI / 2, 0, 0]} />
           <meshStandardMaterial color="#334155" />
         </mesh>
-        <Text
-          position={[0, 0.025, 0.02]}
-          fontSize={0.01}
-          color="#38bdf8"
-        >
+        <Text position={[0, 0.025, 0.02]} fontSize={0.01} color="#38bdf8">
           RADEON RX 64-BIT
         </Text>
-        {!gpuInstalled && (
-          <Text
-            position={[0, 0.06, 0]}
-            fontSize={0.013}
-            color={currentStep?.code === 'GPU_PCIE_X16' ? '#22c55e' : '#94a3b8'}
-          >
-            GPU PCIe x16
-          </Text>
-        )}
-      </group>
+      </DraggablePart>
 
       {/* ============================================================== */}
       {/* 7. FUENTE DE PODER ATX Y CABLES 24P / 8P                      */}
@@ -347,66 +405,40 @@ export function HardwareParts() {
           <cylinderGeometry args={[0.05, 0.05, 0.002, 16]} />
           <meshStandardMaterial color="#334155" wireframe />
         </mesh>
-        <Text
-          position={[0, 0, 0.082]}
-          fontSize={0.01}
-          color="#f59e0b"
-        >
+        <Text position={[0, 0, 0.082]} fontSize={0.01} color="#f59e0b">
           PSU 650W 80+ GOLD
         </Text>
       </group>
 
       {/* Cable ATX 24 Pines */}
-      <group
-        position={atx24Connected ? [0.22, 0.03, 0.06] : [0.36, 0.03, -0.12]}
-        onClick={(e) => {
-          e.stopPropagation();
-          if (!atx24Connected) installComponent('PSU_ATX_24PIN');
-        }}
-        onPointerOver={() => { if (!atx24Connected) document.body.style.cursor = 'pointer'; }}
-        onPointerOut={() => { document.body.style.cursor = 'auto'; }}
+      <DraggablePart
+        code="PSU_ATX_24PIN"
+        isInstalled={atx24Connected}
+        trayPosition={[0.36, 0.03, -0.12]}
+        installedPosition={[0.22, 0.03, 0.06]}
+        targetSocketPosition={[0.22, 0.03, 0.06]}
+        onSnap={() => installComponent('PSU_ATX_24PIN')}
       >
         <mesh castShadow>
           <boxGeometry args={[0.025, 0.025, 0.11]} />
           <meshStandardMaterial color={atx24Connected ? '#1e293b' : '#38bdf8'} />
         </mesh>
-        {!atx24Connected && (
-          <Text
-            position={[0, 0.025, 0]}
-            rotation={[-Math.PI / 2, 0, 0]}
-            fontSize={0.011}
-            color={currentStep?.code === 'PSU_ATX_24PIN' ? '#22c55e' : '#94a3b8'}
-          >
-            Cable ATX 24P
-          </Text>
-        )}
-      </group>
+      </DraggablePart>
 
       {/* Cable EPS 8 Pines (CPU 12V) */}
-      <group
-        position={eps8Connected ? [-0.20, 0.03, -0.26] : [0.36, 0.03, -0.28]}
-        onClick={(e) => {
-          e.stopPropagation();
-          if (!eps8Connected) installComponent('PSU_EPS_8PIN');
-        }}
-        onPointerOver={() => { if (!eps8Connected) document.body.style.cursor = 'pointer'; }}
-        onPointerOut={() => { document.body.style.cursor = 'auto'; }}
+      <DraggablePart
+        code="PSU_EPS_8PIN"
+        isInstalled={eps8Connected}
+        trayPosition={[0.36, 0.03, -0.28]}
+        installedPosition={[-0.20, 0.03, -0.26]}
+        targetSocketPosition={[-0.20, 0.03, -0.26]}
+        onSnap={() => installComponent('PSU_EPS_8PIN')}
       >
         <mesh castShadow>
           <boxGeometry args={[0.04, 0.025, 0.025]} />
           <meshStandardMaterial color={eps8Connected ? '#1e293b' : '#f59e0b'} />
         </mesh>
-        {!eps8Connected && (
-          <Text
-            position={[0, 0.025, 0]}
-            rotation={[-Math.PI / 2, 0, 0]}
-            fontSize={0.011}
-            color={currentStep?.code === 'PSU_EPS_8PIN' ? '#22c55e' : '#94a3b8'}
-          >
-            Cable EPS 8P (CPU)
-          </Text>
-        )}
-      </group>
+      </DraggablePart>
     </group>
   );
 }

@@ -1,36 +1,78 @@
 // frontend/src/App.jsx
-import React, { useState } from 'react';
-import { Navbar } from './components/ui/Navbar';
+import React, { useState, useRef } from 'react';
+import { AppHeader } from './components/ui/AppHeader';
+import { SidebarDrawer } from './components/ui/SidebarDrawer';
+import { HomeView } from './components/ui/HomeView';
+import { ModulesView } from './components/ui/ModulesView';
 import { InteractiveScene } from './components/3d/InteractiveScene';
 import { AssemblyHUD } from './components/ui/AssemblyHUD';
-import { useAssemblyStore } from './store/useAssemblyStore';
 
 export function App() {
-  const [activeTab, setActiveTab] = useState('assembly'); // 'assembly' (diagnostics y teacher bloqueados por ahora)
-  const resetAssembly = useAssemblyStore((s) => s.resetSession);
+  const [activeTab, setActiveTab] = useState('simulator'); // 'simulator' por defecto | 'home' | 'modules'
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [uiVisible, setUiVisible] = useState(true);
 
-  const handleTabChange = (tab) => {
-    // Protección: Módulos 2 y 3 bloqueados temporalmente
-    if (tab === 'diagnostics' || tab === 'teacher') return;
-    setActiveTab(tab);
+  const sceneRef = useRef();
+
+  const handleResetCamera = (type) => {
+    if (sceneRef.current) sceneRef.current.resetCamera(type);
+  };
+
+  const handleZoomIn = () => {
+    if (sceneRef.current) sceneRef.current.zoomIn();
+  };
+
+  const handleZoomOut = () => {
+    if (sceneRef.current) sceneRef.current.zoomOut();
   };
 
   return (
-    <>
-      <Navbar
+    <div className="eva-app-shell">
+      {/* 1. Cabecera Superior Oficial */}
+      <AppHeader
         activeTab={activeTab}
-        setActiveTab={handleTabChange}
-        onResetCurrentModule={resetAssembly}
+        onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)}
+        uiVisible={uiVisible}
+        onToggleUI={() => setUiVisible(!uiVisible)}
       />
 
-      <main className="eva-main-workspace">
-        {/* MÓDULO 1: ENSAMBLAJE GUIADO EN 3D */}
-        <div style={{ width: '100%', height: '100%', position: 'relative' }}>
-          <InteractiveScene />
-          <AssemblyHUD />
-        </div>
+      {/* 2. Menú Lateral Desplegable (Sidebar Drawer) */}
+      <SidebarDrawer
+        isOpen={isSidebarOpen}
+        onClose={() => setIsSidebarOpen(false)}
+        activeTab={activeTab}
+        onSelectTab={(tab) => {
+          setActiveTab(tab);
+          setIsSidebarOpen(false);
+        }}
+      />
+
+      {/* 3. Área de Contenido Principal */}
+      <main className="eva-main-content-area">
+        {/* VISTA 1: INICIO (Dashboard de bienvenida y progreso) */}
+        {activeTab === 'home' && (
+          <HomeView onStartModule1={() => setActiveTab('simulator')} />
+        )}
+
+        {/* VISTA 2: MÓDULOS DE APRENDIZAJE */}
+        {activeTab === 'modules' && (
+          <ModulesView onSelectModule1={() => setActiveTab('simulator')} />
+        )}
+
+        {/* VISTA 3: SIMULADOR 3D DE ENSAMBLAJE (UI idéntica a la maqueta de referencia) */}
+        {activeTab === 'simulator' && (
+          <div className="eva-simulator-viewport">
+            <InteractiveScene ref={sceneRef} />
+            <AssemblyHUD
+              isVisible={uiVisible}
+              onResetCamera={handleResetCamera}
+              onZoomIn={handleZoomIn}
+              onZoomOut={handleZoomOut}
+            />
+          </div>
+        )}
       </main>
-    </>
+    </div>
   );
 }
 

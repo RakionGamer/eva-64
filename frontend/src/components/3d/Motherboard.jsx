@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { useAssemblyStore } from '../../store/useAssemblyStore';
 import { getPcbTexture, getSocketAm4Texture } from '../../utils/pcbTextures';
-import { Text, Float, Billboard } from '@react-three/drei';
+import { Text, Float, Billboard, Html } from '@react-three/drei';
 
 export function Motherboard() {
   const {
@@ -14,7 +14,9 @@ export function Motherboard() {
     ramB2LatchOpen,
     toggleRamLatch,
     activeStepIndex,
-    steps
+    steps,
+    showLabels3D,
+    setHoveredComponent
   } = useAssemblyStore();
 
   const currentStep = steps[activeStepIndex];
@@ -1079,6 +1081,28 @@ export function Motherboard() {
           ))}
         </group>
       ))}
+
+      {/* Etiquetas 3D Opcionales de Zonas de la Placa Base (Modo Identificación) */}
+      {showLabels3D && (
+        <group>
+          {[
+            { pos: [-0.08, 0.06, -0.06], text: 'Socket AM4 (ZIF)', id: 'CPU_SOCKET_OPEN' },
+            { pos: [0.11, 0.08, -0.06], text: 'Ranuras RAM DDR4 (A2/B2)', id: 'RAM_DDR4_SLOT_A2' },
+            { pos: [-0.08, 0.04, 0.04], text: 'Slot M.2 NVMe PCIe', id: 'SSD_M2_NVME' },
+            { pos: [-0.06, 0.06, 0.12], text: 'Ranura PCIe 4.0 x16', id: 'GPU_PCIE_X16' },
+            { pos: [0.16, 0.05, 0.16], text: 'Chipset B550', id: 'CHIPSET_B550' },
+            { pos: [0.02, 0.04, 0.22], text: 'Pila CMOS CR2032', id: 'CMOS_BATTERY' },
+            { pos: [0.23, 0.05, -0.02], text: 'Conector ATX 24-Pin', id: 'PSU_ATX_24PIN' },
+            { pos: [-0.20, 0.05, -0.26], text: 'EPS 12V 8-Pin (VRM)', id: 'PSU_EPS_8PIN' }
+          ].map((zone) => (
+            <Html key={zone.id} position={zone.pos} center style={{ pointerEvents: 'none' }}>
+              <div className="eva-3d-zone-badge">
+                <span>{zone.text}</span>
+              </div>
+            </Html>
+          ))}
+        </group>
+      )}
     </group>
   );
 }

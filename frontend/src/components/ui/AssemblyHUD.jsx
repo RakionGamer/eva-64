@@ -3,6 +3,8 @@
 // Tipografía Inter, tarjetas de paso con checklist, componentes con checkmarks, controles y botón Siguiente
 import React from 'react';
 import { useAssemblyStore } from '../../store/useAssemblyStore';
+import { getCatalogItem } from '../../data/hardwareCatalog';
+import { AITutorWidget } from './AITutorWidget';
 import {
   CheckCircle2,
   Circle,
@@ -20,7 +22,10 @@ import {
   HardDrive,
   Zap,
   Award,
-  Star
+  Star,
+  Tag,
+  X,
+  Sparkles
 } from 'lucide-react';
 
 const STEP_CHECKLISTS = {
@@ -110,10 +115,18 @@ export function AssemblyHUD({
     evaluationResult,
     resetSession,
     alertMessage,
-    alertType
+    alertType,
+    inspectedComponentId,
+    hoveredComponentId,
+    setInspectedComponent,
+    showLabels3D,
+    toggleLabels3D,
+    aiDictamen
   } = useAssemblyStore();
 
   const currentStep = steps[activeStepIndex];
+  const activeInspectId = hoveredComponentId || inspectedComponentId;
+  const inspectedItem = activeInspectId ? getCatalogItem(activeInspectId) : null;
   const checklistItems = STEP_CHECKLISTS[currentStep?.code] || [
     'Verifica la orientación y muesca del componente',
     'Alinea cuidadosamente con el zócalo objetivo',
@@ -124,6 +137,7 @@ export function AssemblyHUD({
   const componentCategories = [
     {
       id: 'cpu',
+      catalogCode: 'CPU_AM4',
       name: 'Procesador',
       icon: Cpu,
       isCompleted: cpuInserted && cpuLocked,
@@ -131,6 +145,7 @@ export function AssemblyHUD({
     },
     {
       id: 'cooler',
+      catalogCode: 'CPU_COOLER',
       name: 'Disipador',
       icon: Fan,
       isCompleted: cpuCoolerInstalled,
@@ -138,6 +153,7 @@ export function AssemblyHUD({
     },
     {
       id: 'ram',
+      catalogCode: 'RAM_DDR4_SLOT_A2',
       name: 'Memoria RAM',
       icon: Layers,
       isCompleted: ramA2Installed && ramB2Installed,
@@ -145,6 +161,7 @@ export function AssemblyHUD({
     },
     {
       id: 'motherboard',
+      catalogCode: 'MOTHERBOARD_ATX',
       name: 'Tarjeta Madre',
       icon: CircuitBoard,
       isCompleted: true,
@@ -152,6 +169,7 @@ export function AssemblyHUD({
     },
     {
       id: 'gpu',
+      catalogCode: 'GPU_PCIE_X16',
       name: 'Tarjeta Gráfica',
       icon: Tv,
       isCompleted: gpuInstalled,
@@ -159,6 +177,7 @@ export function AssemblyHUD({
     },
     {
       id: 'storage',
+      catalogCode: 'SSD_M2_NVME',
       name: 'Almacenamiento',
       icon: HardDrive,
       isCompleted: ssdInstalled,
@@ -166,6 +185,7 @@ export function AssemblyHUD({
     },
     {
       id: 'psu',
+      catalogCode: 'MOUNT_PSU',
       name: 'Fuente de Poder',
       icon: Zap,
       isCompleted: psuMounted && atx24Connected && eps8Connected,
@@ -273,23 +293,68 @@ export function AssemblyHUD({
           <Lightbulb size={15} className="text-amber-400" />
           <span>Consejos</span>
         </button>
+
+        <button
+          className={`btn-control-pill ${showLabels3D ? 'active-pill' : ''}`}
+          onClick={toggleLabels3D}
+          title="Mostrar u ocultar nombres flotantes sobre los componentes 3D"
+        >
+          <Tag size={15} className={showLabels3D ? 'text-cyan-400' : ''} />
+          <span>Etiquetas 3D</span>
+        </button>
       </div>
+
+      {/* ============================================================== */}
+      {/* 2B. TARJETA INSPECTOR DE COMPONENTES (HOVER / CLIC)            */}
+      {/* ============================================================== */}
+      {inspectedItem && (
+        <div className="eva-inspector-card">
+          <div className="inspector-header">
+            <div>
+              <span className="inspector-category">{inspectedItem.category}</span>
+              <h4 className="inspector-title">{inspectedItem.name}</h4>
+            </div>
+            {inspectedComponentId && !hoveredComponentId && (
+              <button
+                className="btn-inspector-close"
+                onClick={() => setInspectedComponent(null)}
+                title="Cerrar ficha"
+              >
+                <X size={14} />
+              </button>
+            )}
+          </div>
+          <p className="inspector-desc">{inspectedItem.shortDesc}</p>
+          <div className="inspector-64bit-box">
+            <strong>Rol en 64 bits:</strong> {inspectedItem.bit64Role}
+          </div>
+          <div className="inspector-specs">{inspectedItem.specs}</div>
+        </div>
+      )}
 
       {/* ============================================================== */}
       {/* 3. LADO DERECHO: PANEL DE COMPONENTES DE HARDWARE               */}
       {/* ============================================================== */}
       <aside className="sim-right-components-panel">
-        <h3 className="components-heading">Componentes</h3>
+        <div className="components-heading-row">
+          <h3 className="components-heading">Componentes</h3>
+          <span className="components-hint-mini">Clic para info</span>
+        </div>
 
         <div className="components-list-wrap">
           {componentCategories.map((comp) => {
             const Icon = comp.icon;
+            const isInspected = inspectedComponentId === comp.catalogCode;
             return (
               <div
                 key={comp.id}
-                className={`component-row-item ${
+                onClick={() =>
+                  setInspectedComponent(isInspected ? null : comp.catalogCode)
+                }
+                className={`component-row-item clickable ${
                   comp.isActive ? 'active' : comp.isCompleted ? 'completed' : ''
-                }`}
+                } ${isInspected ? 'inspected' : ''}`}
+                title="Haz clic para ver qué hace este componente"
               >
                 <div className="comp-left-content">
                   <Icon size={18} className="comp-icon" />
@@ -328,6 +393,18 @@ export function AssemblyHUD({
       </div>
 
       {/* ============================================================== */}
+      {/* 4B. ASISTENTE TUTOR IA CONTEXTUAL (EVA-IA)                     */}
+      {/* ============================================================== */}
+      <AITutorWidget
+        context={{
+          module: 'Ensamblaje Guiado 3D',
+          stepTitle: currentStep?.title,
+          stepCode: currentStep?.code,
+          componentName: currentStep?.componentName
+        }}
+      />
+
+      {/* ============================================================== */}
       {/* 5. MODAL DE EVALUACIÓN FINAL                                    */}
       {/* ============================================================== */}
       {evaluationResult && (
@@ -353,6 +430,16 @@ export function AssemblyHUD({
               <span className="score-number">{evaluationResult.score}</span>
               <span className="score-denom">/ 100 Puntos</span>
             </div>
+
+            {aiDictamen && (
+              <div className="eva-ai-dictamen-box">
+                <div className="dictamen-header">
+                  <Sparkles size={15} className="text-cyan-400" />
+                  <span>Dictamen Pedagógico EVA-IA</span>
+                </div>
+                <p>{aiDictamen}</p>
+              </div>
+            )}
 
             <div className="modal-actions">
               <button className="btn-secondary" onClick={resetSession}>

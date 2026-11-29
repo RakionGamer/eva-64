@@ -1,6 +1,7 @@
 // frontend/src/components/ui/DiagnosticsPanel.jsx
 import React, { useEffect } from 'react';
 import { useDiagnosticsStore } from '../../store/useDiagnosticsStore';
+import { AITutorWidget } from './AITutorWidget';
 import {
   Volume2,
   Gauge,
@@ -44,7 +45,9 @@ export function DiagnosticsPanel({ onGoToDashboard }) {
     toggleJumper,
     connectAtx24,
     connectCpuFan,
-    measureMultimeter
+    measureMultimeter,
+    generateAIScenario,
+    isGeneratingAI
   } = useDiagnosticsStore();
 
   const currentScenario = scenarios[activeScenarioIndex];
@@ -74,10 +77,26 @@ export function DiagnosticsPanel({ onGoToDashboard }) {
             className={`scenario-btn ${idx === activeScenarioIndex ? 'active' : ''}`}
             onClick={() => selectScenario(idx)}
           >
-            <div className="scenario-btn-index">Falla #{sc.id}</div>
+            <div className="scenario-btn-index">
+              {sc.isAIGenerated ? '✦ Caso IA' : `Falla #${sc.id}`}
+            </div>
             <div className="scenario-btn-title">{sc.title}</div>
           </button>
         ))}
+
+        <button
+          className="scenario-btn ai-gen-btn"
+          onClick={generateAIScenario}
+          disabled={isGeneratingAI}
+          title="Generar un nuevo caso clínico inédito usando Inteligencia Artificial"
+        >
+          <div className="scenario-btn-index">
+            <Sparkles size={13} /> EVA-IA
+          </div>
+          <div className="scenario-btn-title">
+            {isGeneratingAI ? 'Generando caso...' : '+ Generar Falla con IA'}
+          </div>
+        </button>
       </div>
 
       <div className="diag-main-grid">
@@ -317,6 +336,12 @@ export function DiagnosticsPanel({ onGoToDashboard }) {
           </div>
         </div>
       )}
+      <AITutorWidget
+        context={{
+          module: 'Diagnóstico de Fallas',
+          scenarioTitle: currentScenario?.title
+        }}
+      />
     </div>
   );
 }

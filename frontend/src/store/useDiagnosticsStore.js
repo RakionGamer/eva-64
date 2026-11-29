@@ -96,9 +96,36 @@ export const useDiagnosticsStore = create((set, get) => ({
   isResolved: false,
   evaluationResult: null,
   feedbackAlert: null,
+  isGeneratingAI: false,
+
+  generateAIScenario: async () => {
+    set({ isGeneratingAI: true, feedbackAlert: null });
+    try {
+      const res = await api.generateAIScenario(get().scenarios.length);
+      if (res?.success && res.scenario) {
+        const updated = [...get().scenarios, res.scenario];
+        set({ scenarios: updated, isGeneratingAI: false });
+        get().selectScenario(updated.length - 1);
+      } else {
+        set({ isGeneratingAI: false });
+      }
+    } catch (e) {
+      console.error('Error generando escenario IA:', e);
+      set({
+        isGeneratingAI: false,
+        feedbackAlert: { type: 'error', msg: 'No se pudo conectar con EVA-IA para generar el caso.' }
+      });
+    }
+  },
 
   selectScenario: (index) => {
-    const sc = DIAGNOSTIC_SCENARIOS[index];
+    const sc = get().scenarios[index];
+    if (!sc) return;
+
+    const isRamFault = sc.beepPattern === '1_LONG_2_SHORT';
+    const isNoPower = sc.beepPattern === 'SILENCE';
+    const isThermal = sc.beepPattern === 'POST_SUCCESS';
+
     set({
       activeScenarioIndex: index,
       actionHistory: [],
@@ -111,14 +138,14 @@ export const useDiagnosticsStore = create((set, get) => ({
       selectedTool: null,
       feedbackAlert: null,
 
-      // Configuración de estado según escenario
-      psuSwitchOn: index === 0, // En escenario 1 la fuente estaba encendida pero con RAM sucia
+      // Configuración de estado según escenario (estático o generado por IA)
+      psuSwitchOn: isRamFault || sc.beepPattern === 'CONTINUOUS_SHORT' || isThermal,
       pcPoweredOn: false,
-      atx24Connected: index !== 1, // En escenario 2 el cable 24p está desconectado
+      atx24Connected: !isNoPower,
       ramInstalled: true,
       ramCleaned: false,
       jumperInClearPosition: false,
-      cpuFanConnected: index !== 3 // En escenario 4 el fan está desconectado
+      cpuFanConnected: !isThermal
     });
 
     // Reproducir síntoma auditivo

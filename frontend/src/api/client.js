@@ -60,5 +60,33 @@ export const api = {
   async getMetricasDocente() {
     const res = await fetch(`${API_BASE}/metricas/docente`);
     return res.json();
+  },
+
+  // Inteligencia Artificial (EVA-IA + Gemini)
+  async askAITutor(question, context) {
+    const res = await fetch(`${API_BASE}/ai/tutor`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question, context })
+    });
+    return res.json();
+  },
+
+  async generateAIScenario(existingCount = 4) {
+    const res = await fetch(`${API_BASE}/ai/generate-scenario`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ existingCount })
+    });
+    return res.json();
+  },
+
+  async getAIEvaluation(metrics) {
+    const res = await fetch(`${API_BASE}/ai/evaluate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(metrics)
+    });
+    return res.json();
   }
 };

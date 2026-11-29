@@ -28,11 +28,11 @@ export function SidebarDrawer({
   // "Módulos" removido conforme a la instrucción del usuario
   const menuItems = [
     { id: 'home', label: 'Inicio', icon: Home, enabled: true },
-    { id: 'simulator', label: 'Simulador', icon: Monitor, enabled: true },
-    { id: 'diagnostics', label: 'Diagnóstico', icon: Stethoscope, enabled: false }, // Deshabilitado sin texto "bloqueado"
+    { id: 'simulator', label: 'Simulador 3D', icon: Monitor, enabled: true },
+    { id: 'diagnostics', label: 'Diagnóstico', icon: Stethoscope, enabled: true },
+    { id: 'teacher', label: currentUser?.rol === 'DOCENTE' ? 'Panel Docente' : 'Métricas', icon: TrendingUp, enabled: true },
     { id: 'lessons', label: 'Lecciones', icon: BookCheck, enabled: false },
     { id: 'evaluations', label: 'Evaluaciones', icon: FileText, enabled: false },
-    { id: 'progress', label: 'Progreso', icon: TrendingUp, enabled: false },
     { id: 'settings', label: 'Ajustes', icon: Settings, enabled: false },
     { id: 'help', label: 'Ayuda', icon: HelpCircle, enabled: false }
   ];

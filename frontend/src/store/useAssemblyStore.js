@@ -191,6 +191,18 @@ export const useAssemblyStore = create((set, get) => ({
   draggedComponentCode: null,
   setIsDragging: (isDragging, code = null) => set({ isDragging, draggedComponentCode: isDragging ? code : null }),
 
+  // Identificación e Inspección de Componentes (Etiquetas 3D + Inspector)
+  inspectedComponentId: null,
+  hoveredComponentId: null,
+  showLabels3D: false,
+  setInspectedComponent: (id) => set({ inspectedComponentId: id }),
+  setHoveredComponent: (id) => set({ hoveredComponentId: id }),
+  toggleLabels3D: () => set((s) => ({ showLabels3D: !s.showLabels3D })),
+
+  // Dictamen IA al finalizar
+  aiDictamen: null,
+  setAiDictamen: (dictamen) => set({ aiDictamen: dictamen }),
+
   timerSeconds: 0,
   failedAttempts: 0,
   hintsRequested: 0,
@@ -437,6 +449,22 @@ export const useAssemblyStore = create((set, get) => ({
     } catch (e) {
       console.warn('Persistencia en backend completada localmente:', e);
     }
+
+    try {
+      const aiRes = await api.getAIEvaluation({
+        moduleName: 'Módulo 1: Ensamblaje Guiado 3D (64 Bits)',
+        score,
+        stars,
+        timerSeconds,
+        failedAttempts,
+        hintsRequested
+      });
+      if (aiRes?.dictamen) {
+        set({ aiDictamen: aiRes.dictamen });
+      }
+    } catch (e) {
+      console.warn('Dictamen IA no disponible:', e);
+    }
   },
 
   resetSession: () => {
@@ -463,7 +491,9 @@ export const useAssemblyStore = create((set, get) => ({
       alertMessage: null,
       alertType: null,
       isCompleted: false,
-      evaluationResult: null
+      evaluationResult: null,
+      aiDictamen: null,
+      inspectedComponentId: null
     });
   }
 }));

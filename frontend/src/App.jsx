@@ -5,6 +5,8 @@ import { LoginView } from './components/ui/LoginView';
 import { AppHeader } from './components/ui/AppHeader';
 import { SidebarDrawer } from './components/ui/SidebarDrawer';
 import { HomeView } from './components/ui/HomeView';
+import { DiagnosticsPanel } from './components/ui/DiagnosticsPanel';
+import { TeacherDashboard } from './components/ui/TeacherDashboard';
 import { InteractiveScene } from './components/3d/InteractiveScene';
 import { AssemblyHUD } from './components/ui/AssemblyHUD';
 
@@ -37,8 +39,8 @@ export function App() {
 
   return (
     <div className="eva-app-shell">
-      {/* 1. MODO INICIO: SIDEBAR DOCKADO PERMANENTEMENTE A LA IZQUIERDA */}
-      {activeTab === 'home' ? (
+      {/* 1. MODO DASHBOARD (INICIO, DIAGNÓSTICO Y PANEL DOCENTE): SIDEBAR DOCKADO */}
+      {activeTab !== 'simulator' ? (
         <div className="eva-dashboard-layout">
           {/* Sidebar fijo en el lateral izquierdo */}
           <SidebarDrawer
@@ -47,7 +49,7 @@ export function App() {
             onSelectTab={(tab) => setActiveTab(tab)}
           />
 
-          {/* Área principal con cabecera y vista de bienvenida */}
+          {/* Área principal con cabecera y vista activa */}
           <div className="eva-dashboard-main">
             <AppHeader
               activeTab={activeTab}
@@ -56,7 +58,16 @@ export function App() {
             />
 
             <main className="eva-main-content-area">
-              <HomeView onStartModule1={() => setActiveTab('simulator')} />
+              {activeTab === 'home' && (
+                <HomeView
+                  onStartModule1={() => setActiveTab('simulator')}
+                  onStartModule2={() => setActiveTab('diagnostics')}
+                />
+              )}
+              {activeTab === 'diagnostics' && (
+                <DiagnosticsPanel onGoToDashboard={() => setActiveTab('teacher')} />
+              )}
+              {activeTab === 'teacher' && <TeacherDashboard />}
             </main>
           </div>
         </div>

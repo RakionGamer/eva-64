@@ -2,7 +2,7 @@
 import React from 'react';
 import { Cpu, Activity, ArrowRight, CheckCircle2 } from 'lucide-react';
 
-export function HomeView({ onStartModule1 }) {
+export function HomeView({ onStartModule1, onStartModule2 }) {
   return (
     <div className="eva-home-container">
       {/* Banner de Bienvenida */}
@@ -35,8 +35,8 @@ export function HomeView({ onStartModule1 }) {
             </button>
           </div>
 
-          {/* Módulo 2: Diagnóstico de Fallas (Deshabilitado sin etiqueta) */}
-          <div className="module-card card-module-2 disabled">
+          {/* Módulo 2: Diagnóstico de Fallas (Habilitado con EVA-IA) */}
+          <div className="module-card card-module-2">
             <div className="module-card-icon green-glow">
               <Activity size={32} className="text-emerald-400" />
             </div>
@@ -44,10 +44,10 @@ export function HomeView({ onStartModule1 }) {
               <span className="module-number-tag green-tag">Módulo 2:</span>
               <h4 className="module-card-title">Diagnóstico de Fallas</h4>
               <p className="module-card-desc">
-                Identifica y soluciona problemas en hardware mediante escenarios realistas.
+                Identifica y soluciona problemas en hardware mediante escenarios realistas y desafíos generados por IA.
               </p>
             </div>
-            <button className="btn-module-secondary disabled" disabled>
+            <button className="btn-module-secondary" onClick={onStartModule2}>
               <span>Comenzar</span>
             </button>
           </div>

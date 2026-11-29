@@ -3,9 +3,10 @@
 // CPU Ryzen x64, Pasta Térmica, Wraith Cooler, RAM DDR4, M.2 NVMe, GPU, PSU y Cables
 import React, { useRef, useMemo, useEffect, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Text } from '@react-three/drei';
+import { Text, Html } from '@react-three/drei';
 import * as THREE from 'three';
 import { useAssemblyStore } from '../../store/useAssemblyStore';
+import { getCatalogItem } from '../../data/hardwareCatalog';
 import {
   getCpuTexture,
   getRamTexture,
@@ -32,6 +33,9 @@ function DraggablePart({
   const activeStepIndex = useAssemblyStore((s) => s.activeStepIndex);
   const steps = useAssemblyStore((s) => s.steps);
   const setIsDragging = useAssemblyStore((s) => s.setIsDragging);
+  const showLabels3D = useAssemblyStore((s) => s.showLabels3D);
+  const setHoveredComponent = useAssemblyStore((s) => s.setHoveredComponent);
+  const catalogInfo = useMemo(() => getCatalogItem(code), [code]);
 
   const currentStep = steps[activeStepIndex];
   const isCurrentStep = currentStep?.code === code;
@@ -141,14 +145,26 @@ function DraggablePart({
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
-        onPointerOver={() => {
+        onPointerOver={(e) => {
+          e.stopPropagation();
+          setHoveredComponent(code);
           if (!isInstalled) document.body.style.cursor = isHeldRef.current ? 'grabbing' : 'grab';
         }}
-        onPointerOut={() => {
+        onPointerOut={(e) => {
+          e.stopPropagation();
+          setHoveredComponent(null);
           if (!isHeldRef.current) document.body.style.cursor = 'auto';
         }}
       >
         {children}
+        {showLabels3D && catalogInfo && (
+          <Html position={[0, 0.11, 0]} center style={{ pointerEvents: 'none' }}>
+            <div className="eva-3d-label-pill">
+              <span className="eva-3d-label-dot" />
+              <span>{catalogInfo.name}</span>
+            </div>
+          </Html>
+        )}
       </group>
 
       {/* Halo de encaje en el suelo del zócalo (Snap Target) */}

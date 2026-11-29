@@ -13,6 +13,7 @@ import authRoutes from './routes/auth.js';
 import assemblyRoutes from './routes/assembly.js';
 import diagnosticsRoutes from './routes/diagnostics.js';
 import metricsRoutes from './routes/metrics.js';
+import aiRoutes from './routes/ai.js';
 
 dotenv.config();
 
@@ -37,6 +38,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/ensamble', assemblyRoutes);
 app.use('/api/diagnostico', diagnosticsRoutes);
 app.use('/api/metricas', metricsRoutes);
+app.use('/api/ai', aiRoutes);
 
 // Endpoint de Salud
 app.get('/api/health', (req, res) => {
